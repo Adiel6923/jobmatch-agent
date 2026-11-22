@@ -1,11 +1,10 @@
 # JobMatch Agent – אבן דרך 1 (קורס סוכני AI)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/<GITHUB_USER>/<REPO_NAME>/blob/main/JobMatch_Agent_Milestone1.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Adiel6923/jobmatch-agent/blob/main/JobMatch_Agent_Milestone1.ipynb)
 
-> **הערה למגישים לפני ההגשה:** החליפו את `<GITHUB_USER>/<REPO_NAME>` בקישור שלמעלה ובתא הראשון במחברת הקולאב בשם המשתמש ושם המאגר שלכם ב-GitHub.
 
 **המכללה האקדמית עמק יזרעאל | החוג למערכות מידע | תשפ"ז – סמסטר א' | מרצה: מר סאלח אבו שאהין**  
-**מגישים:** [שם סטודנט/ית 1 + ת"ז], [שם סטודנט/ית 2 + ת"ז]
+**מגישים:** [עדיאל חמו, 205828841], [דרור יוגב, 205733116]
 
 ---
 
