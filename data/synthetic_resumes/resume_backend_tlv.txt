@@ -1,0 +1,6 @@
+Candidate ID: CAND-002 (Synthetic)
+Target Role: Backend Python Developer
+Years of Experience: 3
+Education: B.Sc. Computer Science
+Skills: Python, SQL, FastAPI, Git
+Summary: Synthetic backend engineer experienced in APIs and databases.

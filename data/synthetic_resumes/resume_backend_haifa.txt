@@ -1,0 +1,6 @@
+Candidate ID: CAND-001 (Synthetic)
+Target Role: Backend Python Developer
+Years of Experience: 2
+Education: B.Sc. Information Systems
+Skills: Python, SQL, Docker, Git
+Summary: Synthetic resume of a junior-mid backend developer.

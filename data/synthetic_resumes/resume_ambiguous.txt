@@ -1,0 +1,6 @@
+Candidate ID: CAND-003 (Synthetic)
+Target Role: QA / Training
+Years of Experience: 2
+Education: B.A. Education & Systems
+Skills: Selenium, Pytest, Public Speaking, Curriculum Design
+Summary: Experience in both QA testing and technical instruction.

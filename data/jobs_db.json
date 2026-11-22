@@ -1,0 +1,801 @@
+[
+  {
+    "job_id": "JOB-101",
+    "title": "Backend Python Developer",
+    "company": "SyntheticTech #101",
+    "company_size": 250,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "FastAPI",
+      "Docker",
+      "Git"
+    ],
+    "min_exp": 2,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-102",
+    "title": "Senior Cloud Architect",
+    "company": "SyntheticTech #102",
+    "company_size": 500,
+    "location": "תל אביב",
+    "req_skills": [
+      "Kubernetes",
+      "Terraform",
+      "Go",
+      "AWS",
+      "Security"
+    ],
+    "min_exp": 5,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-103",
+    "title": "Data Analyst",
+    "company": "SyntheticTech #103",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "SQL",
+      "Python",
+      "Excel",
+      "PowerBI",
+      "Statistics"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-104",
+    "title": "Backend Python Developer",
+    "company": "SyntheticTech #104",
+    "company_size": 180,
+    "location": "חיפה",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "Docker",
+      "Git"
+    ],
+    "min_exp": 2,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-105",
+    "title": "Backend Python Developer",
+    "company": "SyntheticTech #105",
+    "company_size": 15,
+    "location": "חיפה",
+    "req_skills": [
+      "Python",
+      "Go",
+      "Kubernetes",
+      "AWS",
+      "Kafka"
+    ],
+    "min_exp": 4,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-106",
+    "title": "Machine Learning Engineer",
+    "company": "SyntheticTech #106",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "PyTorch",
+      "SQL",
+      "Docker",
+      "MLOps"
+    ],
+    "min_exp": 3,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-107",
+    "title": "DevOps Engineer",
+    "company": "SyntheticTech #107",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Linux",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "AWS"
+    ],
+    "min_exp": 3,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-108",
+    "title": "Frontend Developer",
+    "company": "SyntheticTech #108",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "CSS",
+      "HTML"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-109",
+    "title": "Information Systems Analyst",
+    "company": "SyntheticTech #109",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "SQL",
+      "ERP",
+      "Excel",
+      "BPM",
+      "Python"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-110",
+    "title": "AI Agent Developer",
+    "company": "SyntheticTech #110",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "LangGraph",
+      "Pydantic",
+      "APIs",
+      "Git"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-111",
+    "title": "Backend Python Developer",
+    "company": "SyntheticTech #111",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "FastAPI",
+      "Docker",
+      "Git"
+    ],
+    "min_exp": 2,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-112",
+    "title": "Senior Backend Engineer",
+    "company": "SyntheticTech #112",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "PostgreSQL",
+      "Kubernetes",
+      "AWS"
+    ],
+    "min_exp": 4,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-113",
+    "title": "Data Analyst",
+    "company": "SyntheticTech #113",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "SQL",
+      "Python",
+      "Excel",
+      "PowerBI",
+      "Statistics"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-114",
+    "title": "Full Stack Developer",
+    "company": "SyntheticTech #114",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "Node.js",
+      "SQL"
+    ],
+    "min_exp": 2,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-115",
+    "title": "QA Automation Engineer",
+    "company": "SyntheticTech #115",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "Selenium",
+      "Pytest",
+      "Git",
+      "CI/CD"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-116",
+    "title": "Machine Learning Engineer",
+    "company": "SyntheticTech #116",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "PyTorch",
+      "SQL",
+      "Docker",
+      "MLOps"
+    ],
+    "min_exp": 3,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-117",
+    "title": "DevOps Engineer",
+    "company": "SyntheticTech #117",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Linux",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "AWS"
+    ],
+    "min_exp": 3,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-118",
+    "title": "Frontend Developer",
+    "company": "SyntheticTech #118",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "CSS",
+      "HTML"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-119",
+    "title": "Information Systems Analyst",
+    "company": "SyntheticTech #119",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "SQL",
+      "ERP",
+      "Excel",
+      "BPM",
+      "Python"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-120",
+    "title": "AI Agent Developer",
+    "company": "SyntheticTech #120",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "LangGraph",
+      "Pydantic",
+      "APIs",
+      "Git"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-121",
+    "title": "Backend Python Developer",
+    "company": "SyntheticTech #121",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "FastAPI",
+      "Docker",
+      "Git"
+    ],
+    "min_exp": 2,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-122",
+    "title": "Senior Backend Engineer",
+    "company": "SyntheticTech #122",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "PostgreSQL",
+      "Kubernetes",
+      "AWS"
+    ],
+    "min_exp": 4,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-123",
+    "title": "Data Analyst",
+    "company": "SyntheticTech #123",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "SQL",
+      "Python",
+      "Excel",
+      "PowerBI",
+      "Statistics"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-124",
+    "title": "Full Stack Developer",
+    "company": "SyntheticTech #124",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "Node.js",
+      "SQL"
+    ],
+    "min_exp": 2,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-125",
+    "title": "QA Automation Engineer",
+    "company": "SyntheticTech #125",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "Selenium",
+      "Pytest",
+      "Git",
+      "CI/CD"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-126",
+    "title": "Machine Learning Engineer",
+    "company": "SyntheticTech #126",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "PyTorch",
+      "SQL",
+      "Docker",
+      "MLOps"
+    ],
+    "min_exp": 3,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-127",
+    "title": "DevOps Engineer",
+    "company": "SyntheticTech #127",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Linux",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "AWS"
+    ],
+    "min_exp": 3,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-128",
+    "title": "Frontend Developer",
+    "company": "SyntheticTech #128",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "CSS",
+      "HTML"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-129",
+    "title": "Information Systems Analyst",
+    "company": "SyntheticTech #129",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "SQL",
+      "ERP",
+      "Excel",
+      "BPM",
+      "Python"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-130",
+    "title": "AI Agent Developer",
+    "company": "SyntheticTech #130",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "LangGraph",
+      "Pydantic",
+      "APIs",
+      "Git"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-131",
+    "title": "Backend Python Developer",
+    "company": "SyntheticTech #131",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "FastAPI",
+      "Docker",
+      "Git"
+    ],
+    "min_exp": 2,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-132",
+    "title": "Senior Backend Engineer",
+    "company": "SyntheticTech #132",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "PostgreSQL",
+      "Kubernetes",
+      "AWS"
+    ],
+    "min_exp": 4,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-133",
+    "title": "Data Analyst",
+    "company": "SyntheticTech #133",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "SQL",
+      "Python",
+      "Excel",
+      "PowerBI",
+      "Statistics"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-134",
+    "title": "Full Stack Developer",
+    "company": "SyntheticTech #134",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "Node.js",
+      "SQL"
+    ],
+    "min_exp": 2,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-135",
+    "title": "QA Automation Engineer",
+    "company": "SyntheticTech #135",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "Selenium",
+      "Pytest",
+      "Git",
+      "CI/CD"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-136",
+    "title": "Machine Learning Engineer",
+    "company": "SyntheticTech #136",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "PyTorch",
+      "SQL",
+      "Docker",
+      "MLOps"
+    ],
+    "min_exp": 3,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-137",
+    "title": "DevOps Engineer",
+    "company": "SyntheticTech #137",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Linux",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "AWS"
+    ],
+    "min_exp": 3,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-138",
+    "title": "Frontend Developer",
+    "company": "SyntheticTech #138",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "CSS",
+      "HTML"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-139",
+    "title": "Information Systems Analyst",
+    "company": "SyntheticTech #139",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "SQL",
+      "ERP",
+      "Excel",
+      "BPM",
+      "Python"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-140",
+    "title": "AI Agent Developer",
+    "company": "SyntheticTech #140",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "LangGraph",
+      "Pydantic",
+      "APIs",
+      "Git"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-141",
+    "title": "Backend Python Developer",
+    "company": "SyntheticTech #141",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "FastAPI",
+      "Docker",
+      "Git"
+    ],
+    "min_exp": 2,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-142",
+    "title": "Senior Backend Engineer",
+    "company": "SyntheticTech #142",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Python",
+      "SQL",
+      "PostgreSQL",
+      "Kubernetes",
+      "AWS"
+    ],
+    "min_exp": 4,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-143",
+    "title": "Data Analyst",
+    "company": "SyntheticTech #143",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "SQL",
+      "Python",
+      "Excel",
+      "PowerBI",
+      "Statistics"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-144",
+    "title": "Full Stack Developer",
+    "company": "SyntheticTech #144",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "Node.js",
+      "SQL"
+    ],
+    "min_exp": 2,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-145",
+    "title": "QA Automation Engineer",
+    "company": "SyntheticTech #145",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "Selenium",
+      "Pytest",
+      "Git",
+      "CI/CD"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-146",
+    "title": "Machine Learning Engineer",
+    "company": "SyntheticTech #146",
+    "company_size": 15,
+    "location": "תל אביב",
+    "req_skills": [
+      "Python",
+      "PyTorch",
+      "SQL",
+      "Docker",
+      "MLOps"
+    ],
+    "min_exp": 3,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-147",
+    "title": "DevOps Engineer",
+    "company": "SyntheticTech #147",
+    "company_size": 45,
+    "location": "חיפה",
+    "req_skills": [
+      "Linux",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "AWS"
+    ],
+    "min_exp": 3,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-148",
+    "title": "Frontend Developer",
+    "company": "SyntheticTech #148",
+    "company_size": 120,
+    "location": "הרצליה",
+    "req_skills": [
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "CSS",
+      "HTML"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  },
+  {
+    "job_id": "JOB-149",
+    "title": "Information Systems Analyst",
+    "company": "SyntheticTech #149",
+    "company_size": 350,
+    "location": "ירושלים",
+    "req_skills": [
+      "SQL",
+      "ERP",
+      "Excel",
+      "BPM",
+      "Python"
+    ],
+    "min_exp": 1,
+    "work_mode": "Hybrid"
+  },
+  {
+    "job_id": "JOB-150",
+    "title": "AI Agent Developer",
+    "company": "SyntheticTech #150",
+    "company_size": 800,
+    "location": "באר שבע",
+    "req_skills": [
+      "Python",
+      "LangGraph",
+      "Pydantic",
+      "APIs",
+      "Git"
+    ],
+    "min_exp": 1,
+    "work_mode": "On-site"
+  }
+]

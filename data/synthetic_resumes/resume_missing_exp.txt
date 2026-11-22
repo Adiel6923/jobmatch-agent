@@ -1,0 +1,5 @@
+Candidate ID: CAND-004 (Synthetic)
+Target Role: 
+Education: B.Sc. Information Systems
+Skills: Python, Excel
+Summary: Synthetic resume missing explicit years of experience and target role.

@@ -1,0 +1,269 @@
+{
+  "session_id": "trace-success-01",
+  "llm_mode": "mock",
+  "started_at_utc": "2026-11-22T14:15:38.742597+00:00",
+  "max_steps": 6,
+  "user_request": "חפש לי משרת Backend בחיפה והגש מועמדות למשרה המתאימה ביותר (מאושר מראש לצורך הדגמה)",
+  "steps": [
+    {
+      "step": 1,
+      "actor": "model->code",
+      "thought": "Need to extract candidate skills and experience from the resume first.",
+      "action": "call_tool:parseResume",
+      "tool_args": {
+        "file_path": "data/synthetic_resumes/resume_backend_haifa.txt"
+      },
+      "observation": {
+        "ok": true,
+        "tool_name": "parseResume",
+        "data": {
+          "candidate_id": "CAND-001",
+          "skills": [
+            "Python",
+            "SQL",
+            "Docker",
+            "Git"
+          ],
+          "years_exp": 2,
+          "education": "B.Sc. Information Systems",
+          "roles_mentioned": [
+            "Backend Python Developer"
+          ],
+          "injection_detected": false
+        },
+        "error_category": "NONE",
+        "error_code": null,
+        "error_message": null,
+        "retryable": false,
+        "attempts": 1,
+        "duration_ms": 1.95
+      }
+    },
+    {
+      "step": 2,
+      "actor": "model->code",
+      "thought": "Search synthetic jobs DB for role='Backend Python', location='חיפה'.",
+      "action": "call_tool:searchJobs",
+      "tool_args": {
+        "role": "Backend Python",
+        "location": "חיפה",
+        "max_results": 3
+      },
+      "observation": {
+        "ok": true,
+        "tool_name": "searchJobs",
+        "data": {
+          "jobs": [
+            {
+              "job_id": "JOB-104",
+              "title": "Backend Python Developer",
+              "company": "SyntheticTech #104",
+              "company_size": 180,
+              "location": "חיפה",
+              "req_skills": [
+                "Python",
+                "SQL",
+                "Docker",
+                "Git"
+              ],
+              "min_exp": 2,
+              "work_mode": "On-site"
+            },
+            {
+              "job_id": "JOB-105",
+              "title": "Backend Python Developer",
+              "company": "SyntheticTech #105",
+              "company_size": 15,
+              "location": "חיפה",
+              "req_skills": [
+                "Python",
+                "Go",
+                "Kubernetes",
+                "AWS",
+                "Kafka"
+              ],
+              "min_exp": 4,
+              "work_mode": "Hybrid"
+            },
+            {
+              "job_id": "JOB-112",
+              "title": "Senior Backend Engineer",
+              "company": "SyntheticTech #112",
+              "company_size": 45,
+              "location": "חיפה",
+              "req_skills": [
+                "Python",
+                "SQL",
+                "PostgreSQL",
+                "Kubernetes",
+                "AWS"
+              ],
+              "min_exp": 4,
+              "work_mode": "On-site"
+            }
+          ],
+          "total_found": 6
+        },
+        "error_category": "NONE",
+        "error_code": null,
+        "error_message": null,
+        "retryable": false,
+        "attempts": 1,
+        "duration_ms": 2.19
+      }
+    },
+    {
+      "step": 3,
+      "actor": "model->code",
+      "thought": "Calculate deterministic match score for JOB-104.",
+      "action": "call_tool:calculateMatchScore",
+      "tool_args": {
+        "candidate_skills": [
+          "Python",
+          "SQL",
+          "Docker",
+          "Git"
+        ],
+        "candidate_exp": 2,
+        "job_id": "JOB-104"
+      },
+      "observation": {
+        "ok": true,
+        "tool_name": "calculateMatchScore",
+        "data": {
+          "job_id": "JOB-104",
+          "job_title": "Backend Python Developer",
+          "score": 100,
+          "matched_skills": [
+            "Python",
+            "SQL",
+            "Docker",
+            "Git"
+          ],
+          "missing_skills": [],
+          "exp_met": true
+        },
+        "error_category": "NONE",
+        "error_code": null,
+        "error_message": null,
+        "retryable": false,
+        "attempts": 1,
+        "duration_ms": 1.6
+      }
+    },
+    {
+      "step": 4,
+      "actor": "model->code",
+      "thought": "Calculate deterministic match score for JOB-105.",
+      "action": "call_tool:calculateMatchScore",
+      "tool_args": {
+        "candidate_skills": [
+          "Python",
+          "SQL",
+          "Docker",
+          "Git"
+        ],
+        "candidate_exp": 2,
+        "job_id": "JOB-105"
+      },
+      "observation": {
+        "ok": true,
+        "tool_name": "calculateMatchScore",
+        "data": {
+          "job_id": "JOB-105",
+          "job_title": "Backend Python Developer",
+          "score": 29,
+          "matched_skills": [
+            "Python"
+          ],
+          "missing_skills": [
+            "Go",
+            "Kubernetes",
+            "AWS",
+            "Kafka"
+          ],
+          "exp_met": false
+        },
+        "error_category": "NONE",
+        "error_code": null,
+        "error_message": null,
+        "retryable": false,
+        "attempts": 1,
+        "duration_ms": 1.5
+      }
+    },
+    {
+      "step": 5,
+      "actor": "model->code",
+      "thought": "Calculate deterministic match score for JOB-112.",
+      "action": "call_tool:calculateMatchScore",
+      "tool_args": {
+        "candidate_skills": [
+          "Python",
+          "SQL",
+          "Docker",
+          "Git"
+        ],
+        "candidate_exp": 2,
+        "job_id": "JOB-112"
+      },
+      "observation": {
+        "ok": true,
+        "tool_name": "calculateMatchScore",
+        "data": {
+          "job_id": "JOB-112",
+          "job_title": "Senior Backend Engineer",
+          "score": 43,
+          "matched_skills": [
+            "Python",
+            "SQL"
+          ],
+          "missing_skills": [
+            "PostgreSQL",
+            "Kubernetes",
+            "AWS"
+          ],
+          "exp_met": false
+        },
+        "error_category": "NONE",
+        "error_code": null,
+        "error_message": null,
+        "retryable": false,
+        "attempts": 1,
+        "duration_ms": 1.49
+      }
+    },
+    {
+      "step": 6,
+      "actor": "model->code",
+      "thought": "User approved submission for JOB-104 (score=100).",
+      "action": "call_tool:submitApplication",
+      "tool_args": {
+        "candidate_id": "CAND-001",
+        "job_id": "JOB-104",
+        "score": 100,
+        "cover_letter": "שלום, אני מגיש מועמדות למשרה JOB-104 (Backend Python Developer). הכישורים התואמים שלי: Python, SQL, Docker, Git.",
+        "user_approved": true
+      },
+      "observation": {
+        "ok": true,
+        "tool_name": "submitApplication",
+        "data": {
+          "status": "SUBMITTED",
+          "application_id": "APP-6D2072",
+          "job_id": "JOB-104",
+          "score": 100
+        },
+        "error_category": "NONE",
+        "error_code": null,
+        "error_message": null,
+        "retryable": false,
+        "attempts": 1,
+        "duration_ms": 1.29
+      }
+    }
+  ],
+  "stop_reason": "COMPLETED",
+  "final_response": "המועמדות למשרה JOB-104 נרשמה בהצלחה (אסמכתא: APP-6D2072, ציון התאמה: 100%).",
+  "total_steps_used": 6
+}
