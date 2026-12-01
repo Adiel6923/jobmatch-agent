@@ -21,7 +21,9 @@ MIN_ELIGIBLE_SCORE = 70
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 # The free tier allows about 5 requests per minute, so by default calls are spaced >= 13s apart.
 DEFAULT_MIN_INTERVAL_SEC = 13.0
-RATE_LIMIT_WAIT_SEC = 30.0  # wait once and retry if Gemini still answers 429 RESOURCE_EXHAUSTED
+RATE_LIMIT_WAIT_SEC = 30.0  # wait before retrying after 429 RESOURCE_EXHAUSTED (quota)
+OVERLOAD_WAIT_SEC = 10.0    # first wait after 503 UNAVAILABLE / 500 INTERNAL (server busy); doubles each retry
+MAX_GEMINI_ATTEMPTS = 3     # 1 call + up to 2 retries, only for the transient errors above
 VALID_ACTIONS = {"call_tool", "ask_user", "request_approval", "finish"}
 
 
@@ -372,9 +374,24 @@ class GeminiLLMClient(MockLLMClient):
     # --- rate limiting ---
     _last_call_at: float = 0.0  # shared by all instances: the quota belongs to the API key, not the object
 
+    @staticmethod
+    def _transient_kind(exc: Exception) -> Optional[str]:
+        """Classify a Gemini error: 'quota' (429), 'overload' (503/500), or None (permanent, e.g. 404/400)."""
+        text = str(exc)
+        if "429" in text or "RESOURCE_EXHAUSTED" in text:
+            return "quota"
+        if any(code in text for code in ("503", "UNAVAILABLE", "500", "INTERNAL")):
+            return "overload"
+        return None
+
     def _generate(self, prompt: str, config: Optional[Dict[str, Any]] = None) -> Any:
-        """Call Gemini, spacing calls to respect the per-minute quota and retrying once on 429."""
-        for attempt in (1, 2):
+        """Call Gemini, spacing calls to respect the per-minute quota.
+
+        Transient errors (429 quota, 503/500 server overload) are retried with a wait, up to
+        MAX_GEMINI_ATTEMPTS calls; permanent errors (e.g. 404 unknown model) are raised at once.
+        """
+        overload_wait = OVERLOAD_WAIT_SEC
+        for attempt in range(1, MAX_GEMINI_ATTEMPTS + 1):
             wait = GeminiLLMClient._last_call_at + self.min_interval_sec - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
@@ -385,12 +402,17 @@ class GeminiLLMClient(MockLLMClient):
                     kwargs["config"] = config
                 return self._client.models.generate_content(**kwargs)
             except Exception as exc:
-                rate_limited = "429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)
-                if attempt == 1 and rate_limited and self.min_interval_sec > 0:
-                    print(f"[Gemini] quota reached (429); waiting {RATE_LIMIT_WAIT_SEC:.0f}s and retrying once...")
-                    time.sleep(RATE_LIMIT_WAIT_SEC)
-                    continue
-                raise
+                kind = self._transient_kind(exc)
+                if kind is None or attempt == MAX_GEMINI_ATTEMPTS or self.min_interval_sec <= 0:
+                    raise
+                if kind == "quota":
+                    delay = RATE_LIMIT_WAIT_SEC
+                else:
+                    delay, overload_wait = overload_wait, overload_wait * 2
+                print(f"[Gemini] temporary error ({kind}); waiting {delay:.0f}s and retrying "
+                      f"(attempt {attempt + 1}/{MAX_GEMINI_ATTEMPTS})...")
+                time.sleep(delay)
+        raise RuntimeError("unreachable")
 
 
 def create_llm_client(prefer_real: bool = True) -> BaseLLMClient:
