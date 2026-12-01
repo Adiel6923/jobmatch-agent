@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from src.agent import JobMatchAgent
-from src.context_comparison import run_context_comparison
+from src.context_comparison import evaluate_answer, run_context_comparison
 from src.state import MemoryStore, SessionStore
 from src.tools import ToolRegistry
 
@@ -55,12 +55,17 @@ class TestStateAndIsolation(unittest.TestCase):
         self.assertNotEqual(state_a.messages, state_b.messages)
 
     def test_cross_session_memory_prevents_duplicate_submission(self):
+        scored = self.registry.execute(
+            "calculateMatchScore",
+            {"candidate_skills": ["Python", "SQL", "Docker", "Git"], "candidate_exp": 2, "job_id": "JOB-104"},
+        )
+        self.assertEqual(scored.data["score"], 100)
         res1 = self.registry.execute(
             "submitApplication",
             {
                 "candidate_id": "CAND-001",
                 "job_id": "JOB-104",
-                "score": 90,
+                "score": 100,
                 "cover_letter": "First application letter for JOB-104.",
                 "user_approved": True,
             },
@@ -76,7 +81,7 @@ class TestStateAndIsolation(unittest.TestCase):
             {
                 "candidate_id": "CAND-001",
                 "job_id": "JOB-104",
-                "score": 90,
+                "score": 100,
                 "cover_letter": "Duplicate application letter for JOB-104.",
                 "user_approved": True,
             },
@@ -92,6 +97,12 @@ class TestStateAndIsolation(unittest.TestCase):
         )
         self.assertTrue(result["full_context"]["correct"])
         self.assertFalse(result["compact_context"]["correct"])
+
+    def test_correctness_rule_is_computed_not_hardcoded(self):
+        """The same rule scores any answer; e.g. a correct free-form answer that never says 'מתחת ל-50'."""
+        self.assertTrue(evaluate_answer("JOB-104 בחברה עם 180 עובדים עומדת בדרישה; JOB-105 קטנה מדי."))
+        self.assertFalse(evaluate_answer("JOB-104 עדיפה כי הציון שלה 100 לעומת 41 ב-JOB-105."))
+        self.assertFalse(evaluate_answer("JOB-105 מתאימה יותר."))
 
 
 if __name__ == "__main__":

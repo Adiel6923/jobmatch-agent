@@ -33,10 +33,10 @@ from src.schemas import (
     ToolType,
 )
 
-DEFAULT_JOBS_DB = Path(__file__).resolve().parent.parent / "data" / "jobs_db.json"
-DEFAULT_APPLICATIONS_FILE = (
-    Path(__file__).resolve().parent.parent / "data" / "applications_history.json"
-)
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DEFAULT_JOBS_DB = DATA_DIR / "jobs_db.json"
+DEFAULT_APPLICATIONS_FILE = DATA_DIR / "applications_history.json"
+DEFAULT_RESUME_ROOT = DATA_DIR  # parseResume may only read files under this folder
 MIN_SUBMISSION_SCORE = 70
 
 INJECTION_PATTERNS = [
@@ -84,12 +84,19 @@ class ToolRegistry:
         timeout_sec: float = 2.0,
         max_retries: int = 1,
         retry_backoff_sec: float = 0.05,
+        resume_root: Path = DEFAULT_RESUME_ROOT,
     ):
         self.jobs_db_path = Path(jobs_db_path)
         self.applications_file = Path(applications_file)
         self.timeout_sec = timeout_sec
         self.max_retries = max_retries
         self.retry_backoff_sec = retry_backoff_sec
+        self.resume_root = Path(resume_root).resolve()
+
+        # Scores actually produced by calculateMatchScore in this registry: {(job_id, score)}.
+        # submitApplication only accepts a score that appears here, so a caller (or a
+        # prompt-injected model) cannot invent a high score to pass the >=70 policy.
+        self._issued_scores: set[tuple[str, int]] = set()
 
         # Explicit MOCK fault-injection hooks for testing transient errors cleanly
         self._mock_transient_failures: Dict[str, int] = {}
@@ -99,7 +106,10 @@ class ToolRegistry:
             "parseResume": (
                 ToolSpec(
                     name="parseResume",
-                    description="Extract skills, years of experience, and education from a synthetic resume file.",
+                    description=(
+                        "Extract skills, years of experience, and education from a synthetic resume file "
+                        "(.txt/.md under data/ only)."
+                    ),
                     tool_type=ToolType.READ,
                     requires_approval=False,
                     input_schema=ParseResumeInput.model_json_schema(),
@@ -135,7 +145,10 @@ class ToolRegistry:
             "submitApplication": (
                 ToolSpec(
                     name="submitApplication",
-                    description="Persist an approved application to applications_history.json (enforces user_approved=True and score>=70).",
+                    description=(
+                        "Persist an approved application to applications_history.json. Enforced in code: "
+                        "user_approved=True, existing job_id, score>=70 and score produced by calculateMatchScore."
+                    ),
                     tool_type=ToolType.WRITE,
                     requires_approval=True,
                     input_schema=SubmitApplicationInput.model_json_schema(),
@@ -184,7 +197,7 @@ class ToolRegistry:
                 duration_ms=round((time.perf_counter() - start) * 1000, 2),
             )
 
-        _, input_model, impl = self._specs[tool_name]
+        spec, input_model, impl = self._specs[tool_name]
 
         # 1. Input schema validation BEFORE execution
         try:
@@ -202,33 +215,19 @@ class ToolRegistry:
             )
 
         # 2. Permission & policy checks BEFORE execution
-        if tool_name == "submitApplication":
-            assert isinstance(validated_input, SubmitApplicationInput)
-            if not validated_input.user_approved:
-                return ToolResult(
-                    ok=False,
-                    tool_name=tool_name,
-                    error_category=ErrorCategory.PERMANENT,
-                    error_code="PERMISSION_DENIED",
-                    error_message="Submission blocked in code: explicit user_approved=True is required.",
-                    retryable=False,
-                    attempts=1,
-                    duration_ms=round((time.perf_counter() - start) * 1000, 2),
-                )
-            if validated_input.score < MIN_SUBMISSION_SCORE:
-                return ToolResult(
-                    ok=False,
-                    tool_name=tool_name,
-                    error_category=ErrorCategory.PERMANENT,
-                    error_code="POLICY_SCORE_TOO_LOW",
-                    error_message=(
-                        f"Submission blocked in code: match score {validated_input.score} "
-                        f"is below minimum threshold ({MIN_SUBMISSION_SCORE})."
-                    ),
-                    retryable=False,
-                    attempts=1,
-                    duration_ms=round((time.perf_counter() - start) * 1000, 2),
-                )
+        denial = self._check_permissions(tool_name, validated_input)
+        if denial is not None:
+            code, message = denial
+            return ToolResult(
+                ok=False,
+                tool_name=tool_name,
+                error_category=ErrorCategory.PERMANENT,
+                error_code=code,
+                error_message=message,
+                retryable=False,
+                attempts=1,
+                duration_ms=round((time.perf_counter() - start) * 1000, 2),
+            )
 
         # 3. Execute with timeout and bounded retries for TRANSIENT errors only
         max_attempts = 1 + self.max_retries
@@ -236,9 +235,15 @@ class ToolRegistry:
 
         for attempt in range(1, max_attempts + 1):
             try:
-                with ThreadPoolExecutor(max_workers=1) as pool:
+                # The pool is shut down with wait=False so a hung call cannot block us past
+                # the time limit. (Python cannot kill the worker thread; it finishes in the
+                # background and its result is discarded.)
+                pool = ThreadPoolExecutor(max_workers=1)
+                try:
                     future = pool.submit(self._run_with_fault_hook, tool_name, impl, validated_input)
                     output_model = future.result(timeout=self.timeout_sec)
+                finally:
+                    pool.shutdown(wait=False, cancel_futures=True)
 
                 return ToolResult(
                     ok=True,
@@ -250,6 +255,22 @@ class ToolRegistry:
                     duration_ms=round((time.perf_counter() - start) * 1000, 2),
                 )
             except FuturesTimeoutError:
+                if spec.tool_type == ToolType.WRITE:
+                    # A timed-out write may still complete in the background, so an automatic
+                    # retry could write twice. Report it as transient but do not retry.
+                    return ToolResult(
+                        ok=False,
+                        tool_name=tool_name,
+                        error_category=ErrorCategory.TRANSIENT,
+                        error_code="TOOL_TIMEOUT_WRITE_UNCONFIRMED",
+                        error_message=(
+                            f"Write tool '{tool_name}' exceeded timeout of {self.timeout_sec}s; "
+                            "outcome unknown, so it was not retried automatically."
+                        ),
+                        retryable=False,
+                        attempts=attempt,
+                        duration_ms=round((time.perf_counter() - start) * 1000, 2),
+                    )
                 last_error = TransientToolError(
                     code="TOOL_TIMEOUT",
                     message=f"Tool '{tool_name}' exceeded timeout of {self.timeout_sec}s.",
@@ -292,6 +313,44 @@ class ToolRegistry:
             attempts=max_attempts,
             duration_ms=round((time.perf_counter() - start) * 1000, 2),
         )
+
+    def _check_permissions(self, tool_name: str, args: BaseModel) -> Optional[tuple[str, str]]:
+        """Return (error_code, message) if the call is not allowed, else None. Runs before execution."""
+        if tool_name == "parseResume":
+            assert isinstance(args, ParseResumeInput)
+            resolved = Path(args.file_path).resolve()
+            if not resolved.is_relative_to(self.resume_root):
+                return (
+                    "PATH_NOT_ALLOWED",
+                    f"parseResume may only read files under {self.resume_root.name}/.",
+                )
+
+        if tool_name == "submitApplication":
+            assert isinstance(args, SubmitApplicationInput)
+            if not args.user_approved:
+                return (
+                    "PERMISSION_DENIED",
+                    "Submission blocked in code: explicit user_approved=True is required.",
+                )
+            if args.score < MIN_SUBMISSION_SCORE:
+                return (
+                    "POLICY_SCORE_TOO_LOW",
+                    f"Submission blocked in code: match score {args.score} "
+                    f"is below minimum threshold ({MIN_SUBMISSION_SCORE}).",
+                )
+            try:
+                job_ids = {j["job_id"] for j in self._load_jobs()}
+            except PermanentToolError as exc:
+                return (exc.code, exc.message)
+            if args.job_id not in job_ids:
+                return ("JOB_NOT_FOUND", f"Job '{args.job_id}' does not exist.")
+            if (args.job_id, args.score) not in self._issued_scores:
+                return (
+                    "SCORE_NOT_VERIFIED",
+                    f"Submission blocked in code: score {args.score} for {args.job_id} was not "
+                    "produced by calculateMatchScore.",
+                )
+        return None
 
     def _run_with_fault_hook(
         self,
@@ -388,6 +447,7 @@ class ToolRegistry:
         min_exp = job["min_exp"]
         exp_ratio = 1.0 if min_exp <= 0 else min(args.candidate_exp / min_exp, 1.0)
         score = int(round(skill_ratio * 70 + exp_ratio * 30))
+        self._issued_scores.add((job["job_id"], score))
 
         return CalculateMatchOutput(
             job_id=job["job_id"],

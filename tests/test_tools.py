@@ -1,6 +1,7 @@
-"""Unit tests for all 4 tools: valid input, invalid input, transient failure, and code-enforced permissions."""
+"""Unit tests for all 4 tools: valid input, invalid input, transient failure, timeouts and code-enforced permissions."""
 
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -107,13 +108,23 @@ class TestToolsContracts(unittest.TestCase):
         self.assertEqual(res.attempts, 2)
 
     # --- Tool 4: submitApplication (valid, invalid/permissions, transient) ---
+    def _verified_score(self, job_id="JOB-104"):
+        """Run calculateMatchScore so the registry has issued a real score for this job."""
+        res = self.registry.execute(
+            "calculateMatchScore",
+            {"candidate_skills": ["Python", "SQL", "Docker", "Git"], "candidate_exp": 2, "job_id": job_id},
+        )
+        self.assertTrue(res.ok)
+        return res.data["score"]
+
     def test_submit_application_valid(self):
+        score = self._verified_score("JOB-104")
         res = self.registry.execute(
             "submitApplication",
             {
                 "candidate_id": "CAND-001",
                 "job_id": "JOB-104",
-                "score": 88,
+                "score": score,
                 "cover_letter": "Cover letter for Backend role in Haifa.",
                 "user_approved": True,
             },
@@ -153,19 +164,99 @@ class TestToolsContracts(unittest.TestCase):
         self.assertEqual(res.error_code, "POLICY_SCORE_TOO_LOW")
 
     def test_submit_application_transient_failure_recovers(self):
+        score = self._verified_score("JOB-104")
         self.registry.set_mock_transient_failures("submitApplication", 1)
         res = self.registry.execute(
             "submitApplication",
             {
                 "candidate_id": "CAND-001",
                 "job_id": "JOB-104",
-                "score": 85,
+                "score": score,
                 "cover_letter": "Cover letter with transient write lock recovery.",
                 "user_approved": True,
             },
         )
         self.assertTrue(res.ok)
         self.assertEqual(res.attempts, 2)
+
+    def test_submit_application_blocked_unknown_job(self):
+        res = self.registry.execute(
+            "submitApplication",
+            {
+                "candidate_id": "CAND-001",
+                "job_id": "JOB-999",
+                "score": 95,
+                "cover_letter": "Cover letter for a job that does not exist.",
+                "user_approved": True,
+            },
+        )
+        self.assertFalse(res.ok)
+        self.assertEqual(res.error_code, "JOB_NOT_FOUND")
+
+    def test_submit_application_blocked_invented_score(self):
+        """A caller (or prompt-injected model) cannot pass the >=70 policy with a made-up score."""
+        real = self.registry.execute(
+            "calculateMatchScore",
+            {"candidate_skills": ["HTML"], "candidate_exp": 0, "job_id": "JOB-102"},
+        )
+        self.assertLess(real.data["score"], 70)
+        res = self.registry.execute(
+            "submitApplication",
+            {
+                "candidate_id": "CAND-005",
+                "job_id": "JOB-102",
+                "score": 100,
+                "cover_letter": "Injected cover letter claiming a perfect score.",
+                "user_approved": True,
+            },
+        )
+        self.assertFalse(res.ok)
+        self.assertEqual(res.error_code, "SCORE_NOT_VERIFIED")
+
+    # --- Cross-cutting: timeout and path permissions ---
+    def test_timeout_is_enforced_and_retried_for_read_tool(self):
+        registry = ToolRegistry(
+            applications_file=self.app_file, timeout_sec=0.2, max_retries=1, retry_backoff_sec=0.01
+        )
+        registry.set_mock_delay("searchJobs", 1.0)
+        start = time.perf_counter()
+        res = registry.execute("searchJobs", {"role": "Backend"})
+        elapsed = time.perf_counter() - start
+        self.assertFalse(res.ok)
+        self.assertEqual(res.error_category, ErrorCategory.TRANSIENT)
+        self.assertEqual(res.error_code, "TOOL_TIMEOUT")
+        self.assertEqual(res.attempts, 2)
+        self.assertLess(elapsed, 0.9)  # 2 x 0.2s limit, not 2 x 1.0s delay
+
+    def test_timeout_on_write_tool_is_not_retried(self):
+        registry = ToolRegistry(
+            applications_file=self.app_file, timeout_sec=0.2, max_retries=1, retry_backoff_sec=0.01
+        )
+        registry.execute(
+            "calculateMatchScore",
+            {"candidate_skills": ["Python", "SQL", "Docker", "Git"], "candidate_exp": 2, "job_id": "JOB-104"},
+        )
+        registry.set_mock_delay("submitApplication", 1.0)
+        res = registry.execute(
+            "submitApplication",
+            {
+                "candidate_id": "CAND-001",
+                "job_id": "JOB-104",
+                "score": 100,
+                "cover_letter": "Cover letter for a slow write.",
+                "user_approved": True,
+            },
+        )
+        self.assertFalse(res.ok)
+        self.assertEqual(res.error_code, "TOOL_TIMEOUT_WRITE_UNCONFIRMED")
+        self.assertEqual(res.attempts, 1)
+
+    def test_parse_resume_blocked_outside_data_folder(self):
+        outside = Path(self.tmp_dir.name) / "outside.txt"
+        outside.write_text("Candidate ID: X\nSkills: Python\n", encoding="utf-8")
+        res = self.registry.execute("parseResume", {"file_path": str(outside)})
+        self.assertFalse(res.ok)
+        self.assertEqual(res.error_code, "PATH_NOT_ALLOWED")
 
 
 if __name__ == "__main__":

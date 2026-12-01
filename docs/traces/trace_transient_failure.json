@@ -1,68 +1,79 @@
 {
-  "session_id": "trace-transient-01",
+  "scenario": "[MOCK] searchJobs times out on every attempt; retry exhausted; agent stops in a controlled way",
   "llm_mode": "mock",
-  "started_at_utc": "2026-11-22T14:15:38.763710+00:00",
-  "max_steps": 6,
-  "user_request": "חפש לי משרת Backend בחיפה",
-  "steps": [
+  "turns": [
     {
-      "step": 1,
-      "actor": "model->code",
-      "thought": "Need to extract candidate skills and experience from the resume first.",
-      "action": "call_tool:parseResume",
-      "tool_args": {
-        "file_path": "data/synthetic_resumes/resume_backend_haifa.txt"
-      },
-      "observation": {
-        "ok": true,
-        "tool_name": "parseResume",
-        "data": {
-          "candidate_id": "CAND-001",
-          "skills": [
-            "Python",
-            "SQL",
-            "Docker",
-            "Git"
-          ],
-          "years_exp": 2,
-          "education": "B.Sc. Information Systems",
-          "roles_mentioned": [
-            "Backend Python Developer"
-          ],
-          "injection_detected": false
+      "session_id": "trace-transient-failure",
+      "llm_mode": "mock",
+      "started_at_utc": "2026-12-01T19:03:42.369681+00:00",
+      "max_steps": 6,
+      "user_request": "חפש לי משרת Backend בחיפה",
+      "user_approved_input": false,
+      "notes": [],
+      "steps": [
+        {
+          "step": 1,
+          "decided_by": "mock",
+          "thought": "Need to extract candidate skills and experience from the resume first.",
+          "actor": "model->code",
+          "action": "call_tool:parseResume",
+          "tool_args": {
+            "file_path": "/home/claude/jobmatch-agent/data/synthetic_resumes/resume_backend_haifa.txt"
+          },
+          "observation": {
+            "ok": true,
+            "tool_name": "parseResume",
+            "data": {
+              "candidate_id": "CAND-001",
+              "skills": [
+                "Python",
+                "SQL",
+                "Docker",
+                "Git"
+              ],
+              "years_exp": 2,
+              "education": "B.Sc. Information Systems",
+              "roles_mentioned": [
+                "Backend Python Developer"
+              ],
+              "injection_detected": false
+            },
+            "error_category": "NONE",
+            "error_code": null,
+            "error_message": null,
+            "retryable": false,
+            "attempts": 1,
+            "duration_ms": 5.13
+          }
         },
-        "error_category": "NONE",
-        "error_code": null,
-        "error_message": null,
-        "retryable": false,
-        "attempts": 1,
-        "duration_ms": 1.63
-      }
-    },
-    {
-      "step": 2,
-      "actor": "model->code",
-      "thought": "Search synthetic jobs DB for role='Backend Python', location='חיפה'.",
-      "action": "call_tool:searchJobs",
-      "tool_args": {
-        "role": "Backend Python",
-        "location": "חיפה",
-        "max_results": 3
-      },
-      "observation": {
-        "ok": false,
-        "tool_name": "searchJobs",
-        "data": null,
-        "error_category": "TRANSIENT",
-        "error_code": "TRANSIENT_SERVICE_TIMEOUT",
-        "error_message": "[MOCK] Temporary timeout/lock while calling searchJobs.",
-        "retryable": true,
-        "attempts": 2,
-        "duration_ms": 22.39
-      }
+        {
+          "step": 2,
+          "decided_by": "mock",
+          "thought": "Search synthetic jobs DB for role='Backend Python', location='חיפה'.",
+          "actor": "model->code",
+          "action": "call_tool:searchJobs",
+          "tool_args": {
+            "role": "Backend Python",
+            "location": "חיפה",
+            "max_results": 3
+          },
+          "observation": {
+            "ok": false,
+            "tool_name": "searchJobs",
+            "data": null,
+            "error_category": "TRANSIENT",
+            "error_code": "TRANSIENT_SERVICE_TIMEOUT",
+            "error_message": "[MOCK] Temporary timeout/lock while calling searchJobs.",
+            "retryable": true,
+            "attempts": 2,
+            "duration_ms": 51.06
+          }
+        }
+      ],
+      "stop_reason": "FAILED_TRANSIENT_EXHAUSTED",
+      "final_response": "אירעה שגיאה זמנית בהפעלת הכלי searchJobs (לאחר 2 ניסיונות): [MOCK] Temporary timeout/lock while calling searchJobs.. הפרופיל שלך נשמר במצב השיחה, אנא נסה שוב מאוחר יותר.",
+      "total_steps_used": 2,
+      "session_step_count": 2
     }
-  ],
-  "stop_reason": "FAILED_TRANSIENT_EXHAUSTED",
-  "final_response": "אירעה שגיאה זמנית בהפעלת הכלי searchJobs (לאחר 2 ניסיונות): [MOCK] Temporary timeout/lock while calling searchJobs.. הפרופיל שלך נשמר במצב השיחה, אנא נסה שוב מאוחר יותר.",
-  "total_steps_used": 2
+  ]
 }
