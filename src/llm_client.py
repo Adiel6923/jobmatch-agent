@@ -237,7 +237,7 @@ class GeminiLLMClient(MockLLMClient):
         client: Any = None,
     ):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
-        self.model_name = model_name or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        self.model_name = model_name or os.environ.get("GEMINI_MODEL", "gemini-3.0-flash")
         self._client = client  # an injected client is used by the offline tests
         if self._client is None and self.api_key:
             try:
