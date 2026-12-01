@@ -173,21 +173,30 @@ class TestGeminiDecisions(unittest.TestCase):
         self.assertIn("llm_fallback", steps[0])
         self.assertEqual(out["stop_reason"], "AWAITING_USER_INPUT")
 
-    def test_rate_limit_429_is_retried_once(self):
+    def _decide_with(self, replies):
+        resume = str(RESUMES_DIR / "resume_missing_exp.txt")
+        llm = GeminiLLMClient(api_key="fake", min_interval_sec=0.001, client=_FakeGenaiClient(replies))
+        return llm.decide_next_action(SessionStore().get_or_create("g4"), "x", resume, None, "", False)
+
+    def test_transient_gemini_errors_are_retried(self):
+        """429 (quota) and 503 (server overloaded) are temporary: wait and retry, then use Gemini's answer."""
         import src.llm_client as llm_module
 
-        original_wait = llm_module.RATE_LIMIT_WAIT_SEC
-        llm_module.RATE_LIMIT_WAIT_SEC = 0  # no real waiting in tests
+        saved = (llm_module.RATE_LIMIT_WAIT_SEC, llm_module.OVERLOAD_WAIT_SEC)
+        llm_module.RATE_LIMIT_WAIT_SEC = llm_module.OVERLOAD_WAIT_SEC = 0  # no real waiting in tests
         try:
-            resume = str(RESUMES_DIR / "resume_missing_exp.txt")
-            llm = GeminiLLMClient(api_key="fake", min_interval_sec=0.001, client=_FakeGenaiClient([
-                RuntimeError("429 RESOURCE_EXHAUSTED"),
-                json.dumps({"action": "ask_user", "thought": "need resume info", "message": "?"}),
-            ]))
-            decision = llm.decide_next_action(SessionStore().get_or_create("g4"), "x", resume, None, "", False)
-            self.assertEqual(decision["decided_by"], "gemini")
+            ok = json.dumps({"action": "ask_user", "thought": "need info", "message": "?"})
+            self.assertEqual(self._decide_with([RuntimeError("429 RESOURCE_EXHAUSTED"), ok])["decided_by"], "gemini")
+            self.assertEqual(
+                self._decide_with([RuntimeError("503 UNAVAILABLE"), RuntimeError("503 UNAVAILABLE"), ok])["decided_by"],
+                "gemini",
+            )
+            # Permanent error (unknown model): no retry, controlled fallback to the mock for this step
+            fallback = self._decide_with([RuntimeError("404 NOT_FOUND"), ok])
+            self.assertEqual(fallback["decided_by"], "mock-fallback")
+            self.assertIn("404", fallback["llm_fallback"])
         finally:
-            llm_module.RATE_LIMIT_WAIT_SEC = original_wait
+            llm_module.RATE_LIMIT_WAIT_SEC, llm_module.OVERLOAD_WAIT_SEC = saved
 
     def test_model_cannot_submit_without_approval(self):
         """Even if the model proposes submitApplication with user_approved=true, the code blocks it."""
