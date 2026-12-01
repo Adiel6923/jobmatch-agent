@@ -10,11 +10,18 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 from src.state import SessionState
 
 MIN_ELIGIBLE_SCORE = 70
+
+# Gemini settings (override with environment variables, e.g. in Colab: os.environ["GEMINI_MODEL"] = "...")
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+# The free tier allows about 5 requests per minute, so by default calls are spaced >= 13s apart.
+DEFAULT_MIN_INTERVAL_SEC = 13.0
+RATE_LIMIT_WAIT_SEC = 30.0  # wait once and retry if Gemini still answers 429 RESOURCE_EXHAUSTED
 VALID_ACTIONS = {"call_tool", "ask_user", "request_approval", "finish"}
 
 
@@ -235,9 +242,13 @@ class GeminiLLMClient(MockLLMClient):
         api_key: Optional[str] = None,
         model_name: Optional[str] = None,
         client: Any = None,
+        min_interval_sec: Optional[float] = None,
     ):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
-        self.model_name = model_name or os.environ.get("GEMINI_MODEL", "gemini-3.0-flash")
+        self.model_name = model_name or os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+        if min_interval_sec is None:
+            min_interval_sec = float(os.environ.get("GEMINI_MIN_INTERVAL_SEC", DEFAULT_MIN_INTERVAL_SEC))
+        self.min_interval_sec = min_interval_sec
         self._client = client  # an injected client is used by the offline tests
         if self._client is None and self.api_key:
             try:
@@ -272,10 +283,8 @@ class GeminiLLMClient(MockLLMClient):
             state, user_request, resume_path, requested_role, requested_location, user_approved
         )
         try:
-            response = self._client.models.generate_content(
-                model=self.model_name,
-                contents=prompt,
-                config={"response_mime_type": "application/json", "temperature": 0},
+            response = self._generate(
+                prompt, config={"response_mime_type": "application/json", "temperature": 0}
             )
             decision = self._parse_decision(response.text)
         except Exception as exc:  # network/API errors or invalid JSON -> controlled fallback
@@ -357,11 +366,31 @@ class GeminiLLMClient(MockLLMClient):
             + "\n".join(f"[{m['role']}]: {m['content']}" for m in context_messages)
             + f"\n\nQuestion: {question}"
         )
-        response = self._client.models.generate_content(
-            model=self.model_name,
-            contents=prompt,
-        )
+        response = self._generate(prompt)
         return response.text.strip()
+
+    # --- rate limiting ---
+    _last_call_at: float = 0.0  # shared by all instances: the quota belongs to the API key, not the object
+
+    def _generate(self, prompt: str, config: Optional[Dict[str, Any]] = None) -> Any:
+        """Call Gemini, spacing calls to respect the per-minute quota and retrying once on 429."""
+        for attempt in (1, 2):
+            wait = GeminiLLMClient._last_call_at + self.min_interval_sec - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            GeminiLLMClient._last_call_at = time.monotonic()
+            try:
+                kwargs: Dict[str, Any] = {"model": self.model_name, "contents": prompt}
+                if config is not None:
+                    kwargs["config"] = config
+                return self._client.models.generate_content(**kwargs)
+            except Exception as exc:
+                rate_limited = "429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc)
+                if attempt == 1 and rate_limited and self.min_interval_sec > 0:
+                    print(f"[Gemini] quota reached (429); waiting {RATE_LIMIT_WAIT_SEC:.0f}s and retrying once...")
+                    time.sleep(RATE_LIMIT_WAIT_SEC)
+                    continue
+                raise
 
 
 def create_llm_client(prefer_real: bool = True) -> BaseLLMClient:

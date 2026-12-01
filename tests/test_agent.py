@@ -149,7 +149,7 @@ class TestGeminiDecisions(unittest.TestCase):
         self.tmp_dir.cleanup()
 
     def _agent(self, replies):
-        llm = GeminiLLMClient(api_key="fake", client=_FakeGenaiClient(replies))
+        llm = GeminiLLMClient(api_key="fake", client=_FakeGenaiClient(replies), min_interval_sec=0)
         return JobMatchAgent(tool_registry=self.registry, session_store=SessionStore(), llm_client=llm)
 
     def test_gemini_decision_is_executed_through_tool_registry(self):
@@ -172,6 +172,22 @@ class TestGeminiDecisions(unittest.TestCase):
         self.assertEqual([s["decided_by"] for s in steps], ["mock-fallback", "mock-fallback"])
         self.assertIn("llm_fallback", steps[0])
         self.assertEqual(out["stop_reason"], "AWAITING_USER_INPUT")
+
+    def test_rate_limit_429_is_retried_once(self):
+        import src.llm_client as llm_module
+
+        original_wait = llm_module.RATE_LIMIT_WAIT_SEC
+        llm_module.RATE_LIMIT_WAIT_SEC = 0  # no real waiting in tests
+        try:
+            resume = str(RESUMES_DIR / "resume_missing_exp.txt")
+            llm = GeminiLLMClient(api_key="fake", min_interval_sec=0.001, client=_FakeGenaiClient([
+                RuntimeError("429 RESOURCE_EXHAUSTED"),
+                json.dumps({"action": "ask_user", "thought": "need resume info", "message": "?"}),
+            ]))
+            decision = llm.decide_next_action(SessionStore().get_or_create("g4"), "x", resume, None, "", False)
+            self.assertEqual(decision["decided_by"], "gemini")
+        finally:
+            llm_module.RATE_LIMIT_WAIT_SEC = original_wait
 
     def test_model_cannot_submit_without_approval(self):
         """Even if the model proposes submitApplication with user_approved=true, the code blocks it."""
