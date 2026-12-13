@@ -116,6 +116,28 @@ def signature(step: Step) -> str:
 
 
 # ============================================================ Tool adapters over src/tools.py
+LOCATION_ALIASES = {
+    "tel aviv": "תל אביב",
+    "תל אביב": "Tel Aviv",
+    "haifa": "חיפה",
+    "חיפה": "Haifa",
+    "jerusalem": "ירושלים",
+    "ירושלים": "Jerusalem",
+    "remote": "מרחוק",
+    "מרחוק": "Remote",
+    "herzliya": "הרצליה",
+    "הרצליה": "Herzliya",
+    "raanana": "רעננה",
+    "רעננה": "Raanana",
+    "ramat gan": "רמת גן",
+    "רמת גן": "Ramat Gan",
+    "petah tikva": "פתח תקווה",
+    "פתח תקווה": "Petah Tikva",
+    "beer sheva": "באר שבע",
+    "באר שבע": "Beer Sheva",
+}
+
+
 def _unwrap_tool_result(res: Any) -> Dict[str, Any]:
     """Converts ToolResult from src/tools.py into plain dict or raises ToolError."""
     if isinstance(res, dict):
@@ -153,7 +175,15 @@ def build_tools(registry: Optional[ToolRegistry] = None) -> Dict[str, Callable[.
     def _call(tool_name: str):
         def _fn(**kwargs: Any) -> Dict[str, Any]:
             res = reg.execute(tool_name, kwargs)
-            return _unwrap_tool_result(res)
+            data = _unwrap_tool_result(res)
+            if tool_name == "searchJobs":
+                jobs = data.get("jobs") or data.get("results") or data.get("matches") or data.get("items") or []
+                loc = str(kwargs.get("location", "")).strip()
+                alt = LOCATION_ALIASES.get(loc.lower()) or LOCATION_ALIASES.get(loc)
+                if not jobs and alt:
+                    res = reg.execute(tool_name, {**kwargs, "location": alt})
+                    data = _unwrap_tool_result(res)
+            return data
         return _fn
 
     return {
@@ -251,7 +281,7 @@ def classify(run: Run, tools: Dict[str, Callable]) -> Tuple[E, Dict[str, Any]]:
     intent = "job_match_and_apply"
     missing = []
     if not slots.get("resume_path"):
-        missing.append("נתיב קובץ קורות חיים (למשל data/resume_valid.txt)")
+        missing.append("נתיב קובץ קורות חיים (למשל data/synthetic_resumes/resume_backend_tlv.txt)")
     if not slots.get("role"):
         missing.append("תפקיד מבוקש (למשל Backend / Data / Frontend)")
     if not slots.get("location"):
@@ -285,7 +315,7 @@ def resolve_step_args(step: Step, results: List[Dict[str, Any]], candidate_id: s
     if step.tool == "calculateMatchScore" and args.pop("from_search", False):
         profile = next((r for r in results if r.get("tool") == "parseResume" and "error" not in r), {})
         search = next((r for r in results if r.get("tool") == "searchJobs" and "error" not in r), {})
-        jobs = search.get("jobs") or search.get("items") or []
+        jobs = search.get("jobs") or search.get("results") or search.get("matches") or search.get("items") or []
         if not jobs:
             raise ToolError(code="no_jobs_found", retryable=False, message="No jobs found to score")
         top_job_id = jobs[0]["job_id"]
