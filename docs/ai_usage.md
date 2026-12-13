@@ -1,48 +1,109 @@
 <div dir="rtl">
 
-# נספח שימוש ב-AI – אבן דרך 1 ואבן דרך 2
+# JobMatch Agent – אבן דרך 1 ואבן דרך 2 (קורס סוכני AI)
 
-**שמות המגישים:** עדיאל חמו, דרור יוגב  
-**קורס:** סוכני בינה מלאכותית (תשפ"ז – סמסטר א') | **המכללה האקדמית עמק יזרעאל**
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Adiel6923/jobmatch-agent/blob/main/JobMatch_Agent_Milestone1.ipynb)
 
----
-
-## אבן דרך 1
-
-| שדה | פירוט |
-|---|---|
-| **הכלי והמודל** | Gemini (`gemini-3.8-flash`) |
-| **תאריך** | 22.11.2026 |
-| **מטרה** | תכנון שלד המאגר לאבן דרך 1, מימוש ראשוני של חוזי הכלים (Pydantic), מנגנון ה-retry/timeout, לולאת הסוכן, מחברת Colab ומערך הבדיקות האוטומטיות. |
-| **הנחיות מרכזיות (Prompts)** | (1) *"עזור לי לבנות את הצעת הפרויקט JobMatch Agent לפי תבנית הקורס"*. (2) *"התחל את העבודה השנייה (אבן דרך 1) לפי דף ההנחיות: 4 כלים עם אימות והרשאות בקוד, הפרדת שיחות, השוואת הקשר מלא מול מצומצם, לולאת סוכן עם עקבות ומחברת Colab"*. |
-| **חלקים ששולבו** | מבנה הספריות (`src/`, `tests/`, `docs/`), הגדרת סכמות הקלט/פלט ב-`src/schemas.py`, מנגנון האכיפה וההפרדה בין שגיאה זמנית לקבועה ב-`src/tools.py`, תשתית `SessionStore` ו-`ContextBuilder` ב-`src/state.py`, לולאת הסוכן ב-`src/agent.py` ונתוני הדמה הסינתטיים ב-`data/`. |
-| **תיקונים ובדיקות שבוצעו** | (1) תוקנה שגיאת תחביר (syntax error במחרוזת `\n`) ב-`src/llm_client.py` שזוהתה בהרצת הבדיקות הראשונה. (2) הורצו בפועל כל **20 בדיקות היחידה** (`tests/test_tools.py`, `tests/test_state.py`, `tests/test_agent.py`) ועברו בהצלחה ללא שגיאות. (3) הופקו בפועל קובצי העקבות (`docs/traces/trace_success.json`, `docs/traces/trace_transient_failure.json`) ונתוני טבלת השוואת ההקשר מתוך הרצה ממשית של הקוד (ללא המצאת תוצאות). (4) נבדקה הרצה מקצה לקצה בסביבת Google Colab נקייה לפני הגשת ה-commit. |
+**המכללה האקדמית עמק יזרעאל | החוג למערכות מידע | תשפ"ז – סמסטר א' | מרצה: מר סאלח אבו שאהין**  
+**מגישים:** עדיאל חמו, דרור יוגב
 
 ---
 
-### שימוש נוסף (אבן דרך 1): בדיקה ותיקונים לפני ההגשה
+## סקירה
+הסוכן **JobMatch Agent** הוא סוכן AI יחיד לאיתור משרות טכנולוגיות מתאימות, חישוב ציון התאמה דטרמיניסטי והגשת מועמדות מבוקרת (לקובץ דמה מקומי).
+- **באבן דרך 1** נבנתה תשתית הכלים (חוזי Pydantic, הרשאות, `timeout`, `retry`), ניהול המצב וההקשר ולולאת סוכן ידנית.
+- **באבן דרך 2** עבר התזמור ל-**LangGraph** (`StateGraph` + `InMemorySaver` checkpointer):
+  - **גרף מכונת מצבים (`src/graph.py`)** עם צומתי `interrupt()` מובנים (`ask_user`, `await_approval`) וצומתי עצירה מפורשים (`failed`, `stopped_budget`, `stopped_loop`).
+  - **גרף לולאת מודל–כלים (`src/model_loop_graph.py`)** המממש לולאת `llm_call` ↔ `tool_node` עם **שער אישור אנושי נאכף בקוד (`await_approval` עם `interrupt()`) לפני כלי כתיבה (`submitApplication`)**, אכיפת תקציב צעדים גם כשמגיעות כמה קריאות כלים בבת אחת, החזרת שגיאות כלים כנתונים אל המודל, הרצה ב-`mock` כברירת מחדל והרצה עם `gemini-3.8-flash` (כולל מעבר מבוקר ל-`mock_fallback` בעת חריגת מכסה).
 
-| שדה | פירוט |
-|---|---|
-| **הכלי והמודל** | Claude (Anthropic), מודל Claude Opus 5.5 |
-| **תאריך** | 01.12.2026 |
-| **מטרה** | בדיקת המאגר מול דף ההנחיות של אבן דרך 1, תיקון הפערים שנמצאו, ותיקון שגיאות Gemini שעלו בהרצה בקולאב. |
-| **הנחיות מרכזיות (Prompts)** | (1) *"access this git ... and verify anything that's need to be done in the pdf"* (צירפנו את דף ההנחיות). (2) *"what do you need to make all the fixes?"* ולאחר מכן אישור לבצע את התיקונים. (3) שליחת שגיאות מהקולאב: 404 על `gemini-2.5-flash` ו-503 UNAVAILABLE. |
-| **ממצאים שעלו בבדיקה** | מגבלת הזמן לא עצרה בפועל כלי איטי; `submitApplication` קיבל משרה שלא קיימת וציון מומצא; `parseResume` קרא קבצים מחוץ ל-`data/`; אישור מראש עקף את שער האישור; לולאת הסוכן לא השתמשה ב-Gemini; בהשוואת ההקשר שדה הנכונות היה קבוע בקוד, ותשובה נכונה של Gemini סומנה כשגויה; לא הייתה פקודה לשחזור קובצי העקבות. |
-| **חלקים ששולבו** | תיקון ה-timeout ומניעת retry לכלי כתיבה (`src/tools.py`); בדיקות הרשאה ל-`submitApplication` ול-`parseResume`; Gemini כמחליט על הפעולה הבאה עם שומרי קוד ונפילה מבוקרת למודל המדומה (`src/llm_client.py`, `src/agent.py`); כלל נכונות אחיד בהשוואה (`src/context_comparison.py`); `src/generate_traces.py`; מעבר למודל `gemini-3.8-flash`, ריווח קריאות לפי מכסת המסלול החינמי וניסיונות חוזרים לשגיאות זמניות של Gemini (429, 503/500); 12 בדיקות חדשות; עדכון המחברת, ה-README, `requirements.txt` ומסמך התיעוד. |
-| **תיקונים ובדיקות שבוצעו** | Claude הריץ בפועל את כל 32 בדיקות `pytest` (כולן עוברות), `python -m src.generate_traces` ו-`python -m src.context_comparison` עם המודל המדומה; את מסלול Gemini הוא בדק רק עם לקוח מדומה, בלי גישה לרשת. את ההרצה מול Gemini האמיתי ביצענו אנחנו במחברת בקולאב (ראו פלטי המחברת), ומשם הגיעו שגיאות ה-404 וה-503 שתוקנו. |
+כל הנתונים במאגר הם **נתונים סינתטיים בלבד** (50 משרות ו-5 קורות חיים לדוגמה), ללא מידע אישי אמיתי (PII) וללא מפתחות API בקוד.
 
 ---
 
-## אבן דרך 2
+## מבנה המאגר
 
-| שדה | פירוט |
-|---|---|
-| **הכלי והמודל** | Gemini |
-| **תאריך** | 13.12.2026 |
-| **מטרה** | מעבר לתזמור מבוסס LangGraph (`StateGraph`, `InMemorySaver`), בניית גרף לולאת מודל–כלים (`src/model_loop_graph.py`), עדכון מחברת ה-Colab, השלמת תיעוד אבן דרך 2 וטיפול במגבלות המכסה של המסלול החינמי. |
-| **הנחיות מרכזיות (Prompts)** | (1) בדיקת התאמת המאגר והמחברת לדרישות אבן דרך 2 ושיעור 4. (2) מימוש לולאת `llm_call` ↔ `tool_node` ב-LangGraph עם תמיכה ב-`mock` ברירת מחדל וב-`gemini-3.8-flash`. (3) פתרון שגיאות הרצה ב-Colab (חריגת מכסה `429 RESOURCE_EXHAUSTED`, נתיב קובץ קורות חיים והסרת תאים ישנים מאבן דרך 1). |
-| **חלקים ששולבו** | גרף לולאת מודל–כלים (`src/model_loop_graph.py`) עם מעבר מבוקר ל-`mock_fallback`; 3 בדיקות אוטומטיות חדשות (`tests/test_model_loop.py`); עדכון תא 4 במחברת ה-Colab והסרת תאי הדגמה ישנים מאבן דרך 1; השלמת `docs/milestone2.md` (תרשימי Mermaid, השוואה לשיעור 4, עקבות ודוח התקדמות), עדכון `README.md` ומסמך זה. |
-| **תיקונים ובדיקות שבוצעו** | (1) תוקן נתיב קובץ קורות החיים מ-`data/resume_valid.txt` לנתיב הקיים `data/synthetic_resumes/resume_backend_tlv.txt` ב-`src/model_loop_graph.py` ובמחברת ה-Colab. (2) הורצו בסביבת Colab נקייה כל **45 בדיקות ה-`pytest`** (42 בדיקות מקוריות + 3 בדיקות חדשות) ועברו בהצלחה ללא מפתח API. (3) אומתה הרצה מלאה של תא 4 מול `gemini-3.8-flash` (כולל הפעלת `parseResume` ו-`searchJobs` וסיום ב-`DONE`) וכן מעבר תקין ל-`mock_fallback` בעת חריגת מכסה. (4) הופקו ואומתו 5 קובצי העקבות תחת `docs/traces/` באמצעות `python -m src.generate_m2_traces`. |
+</div>
+
+<div dir="ltr">
+
+```text
+jobmatch-agent/
+├── README.md                              # הוראות התקנה, הרצה וקישור ל-Colab
+├── requirements.txt                       # תלויות עם גרסאות מדויקות (כולל langgraph==1.2.25)
+├── pytest.ini                             # הגדרות pytest (הרצה מתיקיית השורש)
+├── JobMatch_Agent_Milestone1.ipynb        # מחברת Colab מעודכנת לאבן דרך 2 (4 תאים)
+├── data/
+│   ├── jobs_db.json                       # מאגר 50 משרות סינתטיות
+│   └── synthetic_resumes/                 # קובצי קורות חיים סינתטיים (כולל resume_backend_tlv.txt)
+├── src/
+│   ├── schemas.py                         # חוזי Pydantic לכלים, פלט מובנה ושגיאות
+│   ├── tools.py                           # 4 הכלים + אימות, הרשאות, timeout ו-retry
+│   ├── state.py                           # סכמת מצב, הפרדת שיחות, זיכרון ובניית הקשר
+│   ├── llm_client.py                      # מודל מדומה (ברירת מחדל) + Gemini (gemini-3.8-flash)
+│   ├── agent.py                           # לולאת הסוכן מאבן דרך 1
+│   ├── state_machine.py                   # מכונת המצבים (שיעור 4) + התאמת ערים עברית/אנגלית
+│   ├── graph.py                           # גרף מכונת המצבים ב-LangGraph (StateGraph + InMemorySaver)
+│   ├── model_loop_graph.py                # גרף לולאת מודל-כלים עם שער אישור interrupt ותקציב צעדים
+│   ├── generate_traces.py                 # הפקת קובצי העקבות של אבן דרך 1
+│   ├── generate_m2_traces.py              # הפקת 5 קובצי העקבות של אבן דרך 2 (עם בידוד לכל תרחיש)
+│   └── context_comparison.py              # השוואת הקשר מלא מול הקשר מצומצם (אבן דרך 1)
+├── tests/
+│   ├── test_tools.py                      # בדיקות לכלים (תקין, שגוי, כשל זמני, timeout והרשאות)
+│   ├── test_state.py                      # בדיקות מצב, הפרדת שיחות, זיכרון והשוואת הקשר
+│   ├── test_agent.py                      # בדיקות ללולאת הסוכן (אבן דרך 1)
+│   ├── test_graph.py                      # בדיקות גרף LangGraph, interrupt, checkpointer ותקציב
+│   └── test_model_loop.py                 # 5 בדיקות ללולאת המודל-כלים (כולל שער אישור ותקציב בקריאות מרובות)
+└── docs/
+    ├── milestone1.md                      # מסמך תיעוד אבן דרך 1
+    ├── milestone2.md                      # מסמך תיעוד אבן דרך 2 (תרשימי Mermaid, השוואה לשיעור 4 ודוח התקדמות)
+    ├── ai_usage.md                        # נספח שימוש ב-AI (אבן דרך 1 ואבן דרך 2)
+    └── traces/
+        ├── trace_success.json                 # עקבות אבן דרך 1
+        ├── trace_transient_failure.json
+        ├── trace_transient_recovered.json
+        ├── m2_trace_success.json              # אבן דרך 2: מסלול תקין מקצה לקצה (DONE)
+        ├── m2_trace_missing_info.json         # אבן דרך 2: מידע חסר ועצירה ב-ask_user (DONE)
+        ├── m2_trace_transient_failure.json    # אבן דרך 2: כשל זמני וניסיון חוזר (DONE)
+        ├── m2_trace_budget_exhausted.json     # אבן דרך 2: עצירה מבוקרת במיצוי תקציב (STOPPED_BUDGET)
+        └── m2_trace_checkpointer_threads.json # אבן דרך 2: בידוד threads ב-InMemorySaver
+```
+
+</div>
+
+<div dir="rtl">
+
+---
+
+## התקנה והרצה
+
+### 1. הרצה ב-Google Colab (סביבת הבדיקה הרשמית)
+לחצו על כפתור **Open in Colab** בראש המסמך והריצו את כל התאים (`Runtime -> Restart session and run all`).
+- **ברירת מחדל (ללא מפתח API):** המחברת רצה מקצה לקצה בעלות אפס — מתקינה תלויות, מריצה את כל **47 בדיקות ה-`pytest`**, מפיקה את 5 עקבות אבן דרך 2 ומציגה את תרשים ה-Mermaid, ומריצה את לולאת המודל–כלים ב-LangGraph במצב `mock`.
+- **הרצה עם מודל אמיתי (אופציונלי):** הגדירו מפתח בשם `GEMINI_API_KEY` ב-**Colab Secrets** (אייקון המפתח בסרגל השמאלי) ואפשרו למחברת גישה אליו. תא 4 יריץ את לולאת `llm_call` ↔ `tool_node` מול `gemini-3.8-flash` (ניתן לשנות עם `GEMINI_MODEL`). בעת חריגת מכסה (`429 RESOURCE_EXHAUSTED`) או שגיאת רשת זמנית, הגרף עובר בצורה מבוקרת ל-`mock_fallback` בלי להפיל את ההרצה.
+- כל 47 הבדיקות רצות תמיד במצב דטרמיניסטי ללא מפתח API וללא תלות בשירות חיצוני.
+
+### 2. התקנה והרצה משורת הפקודה
+
+</div>
+
+<div dir="ltr">
+
+```bash
+git clone [https://github.com/Adiel6923/jobmatch-agent.git](https://github.com/Adiel6923/jobmatch-agent.git)
+cd jobmatch-agent
+pip install -r requirements.txt
+
+# הרצת כל 47 הבדיקות בפקודה אחת (ללא מפתח API וללא שירות חיצוני)
+pytest -v
+
+# שחזור 5 קובצי העקבות של אבן דרך 2 ב-docs/traces
+python -m src.generate_m2_traces
+```
+
+</div>
+
+<div dir="rtl">
+
+להרצה עם Gemini משורת הפקודה: הגדירו `export GEMINI_API_KEY=...` לפני ההרצה. אין לשמור מפתח API בקובצי המאגר.
 
 </div>
