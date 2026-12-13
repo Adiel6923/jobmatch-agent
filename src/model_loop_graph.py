@@ -82,7 +82,7 @@ def _scripted_model(state: AgentLoopState) -> Dict[str, Any]:
     if "calculateMatchScore" not in called:
         profile = next((r["data"] for r in state["results"] if r["tool"] == "parseResume" and "data" in r), {})
         search = next((r["data"] for r in state["results"] if r["tool"] == "searchJobs" and "data" in r), {})
-        jobs = search.get("jobs") or search.get("items") or []
+        jobs = search.get("jobs") or search.get("results") or search.get("matches") or search.get("items") or []
         if not jobs:
             return {"tool_calls": [], "content": "לא נמצאו משרות מתאימות במאגר."}
         return {
