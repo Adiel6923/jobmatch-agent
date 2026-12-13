@@ -66,7 +66,7 @@ def _scripted_model(state: AgentLoopState) -> Dict[str, Any]:
     if "parseResume" not in called:
         return {
             "tool_calls": [
-                {"id": "call_1", "name": "parseResume", "args": {"file_path": "data/resume_valid.txt"}}
+                {"id": "call_1", "name": "parseResume", "args": {"file_path": "data/synthetic_resumes/resume_backend_tlv.txt"}}
             ],
             "content": "",
         }
