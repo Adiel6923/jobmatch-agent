@@ -1,0 +1,21 @@
+{
+  "demo": "checkpointer_thread_isolation",
+  "thread_A_checkpoints": 8,
+  "thread_B_checkpoints": 6,
+  "thread_A_final": {
+    "status": "FAILED",
+    "user_texts": [
+      "חפש לי משרה לפי data/resume_valid.txt",
+      "Backend ב-Tel Aviv"
+    ],
+    "answer": "התהליך נעצר: אחד הכלים נכשל לאחר מיצוי ניסיונות או כשל קבוע."
+  },
+  "thread_B_final": {
+    "status": "FAILED",
+    "user_texts": [
+      "Backend ב-Tel Aviv לפי data/resume_valid.txt"
+    ],
+    "answer": "התהליך נעצר: אחד הכלים נכשל לאחר מיצוי ניסיונות או כשל קבוע."
+  },
+  "mermaid_diagram": "---\nconfig:\n  flowchart:\n    curve: linear\n---\ngraph TD;\n\t__start__([<p>__start__</p>]):::first\n\tclassify(classify)\n\task_user(ask_user)\n\tplan(plan)\n\texecute(execute)\n\tawait_approval(await_approval)\n\trespond(respond)\n\tfailed(failed)\n\tstopped_budget(stopped_budget)\n\tstopped_loop(stopped_loop)\n\t__end__([<p>__end__</p>]):::last\n\t__start__ --> classify;\n\task_user --> classify;\n\tawait_approval -. &nbsp;APPROVED&nbsp; .-> execute;\n\tawait_approval -. &nbsp;REJECTED&nbsp; .-> respond;\n\tclassify -. &nbsp;INTENT_UNKNOWN&nbsp; .-> ask_user;\n\tclassify -. &nbsp;SLOTS_OK&nbsp; .-> plan;\n\texecute -. &nbsp;NEEDS_APPROVAL&nbsp; .-> await_approval;\n\texecute -. &nbsp;STEP_FAILED&nbsp; .-> failed;\n\texecute -. &nbsp;PLAN_DONE&nbsp; .-> respond;\n\texecute -. &nbsp;BUDGET_EXHAUSTED&nbsp; .-> stopped_budget;\n\texecute -. &nbsp;LOOP_DETECTED&nbsp; .-> stopped_loop;\n\tplan --> execute;\n\tfailed --> __end__;\n\trespond --> __end__;\n\tstopped_budget --> __end__;\n\tstopped_loop --> __end__;\n\texecute -. &nbsp;STEP_OK&nbsp; .-> execute;\n\tclassDef default fill:#f2f0ff,line-height:1.2\n\tclassDef first fill-opacity:0\n\tclassDef last fill:#bfb6fc\n"
+}

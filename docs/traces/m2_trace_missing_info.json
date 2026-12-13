@@ -1,0 +1,135 @@
+{
+  "path": "2_missing_info",
+  "thread_id": "trace-missing-info",
+  "phase_1_ask_user_interrupt": [
+    {
+      "classify": {
+        "intent": "job_match_and_apply",
+        "slots": {
+          "role": "Data Analyst",
+          "resume_path": "data/resume_valid.txt"
+        },
+        "question": "חסרים פרטים כדי להתחיל: אזור מועדף (למשל Tel Aviv / Haifa / Remote). אנא השלם אותם.",
+        "event": "SLOTS_MISSING",
+        "trace": [
+          "CLASSIFY:SLOTS_MISSING"
+        ]
+      }
+    },
+    {
+      "__interrupt__": [
+        {
+          "question": "חסרים פרטים כדי להתחיל: אזור מועדף (למשל Tel Aviv / Haifa / Remote). אנא השלם אותם."
+        }
+      ]
+    }
+  ],
+  "phase_2_after_user_reply_until_approval": [
+    {
+      "ask_user": {
+        "user_texts": [
+          "Backend ב-Tel Aviv"
+        ],
+        "question": "",
+        "event": "USER_REPLIED",
+        "trace": [
+          "ASK_USER:USER_REPLIED"
+        ]
+      }
+    },
+    {
+      "classify": {
+        "intent": "job_match_and_apply",
+        "slots": {
+          "role": "Backend Developer",
+          "resume_path": "data/resume_valid.txt",
+          "location": "Tel Aviv"
+        },
+        "question": "",
+        "event": "SLOTS_OK",
+        "trace": [
+          "CLASSIFY:SLOTS_OK"
+        ]
+      }
+    },
+    {
+      "plan": {
+        "plan": [
+          {
+            "tool": "parseResume",
+            "args": {
+              "file_path": "data/resume_valid.txt"
+            },
+            "needs_approval": false
+          },
+          {
+            "tool": "searchJobs",
+            "args": {
+              "role": "Backend Developer",
+              "location": "Tel Aviv",
+              "max_results": 3
+            },
+            "needs_approval": false
+          },
+          {
+            "tool": "calculateMatchScore",
+            "args": {
+              "from_search": true
+            },
+            "needs_approval": false
+          },
+          {
+            "tool": "submitApplication",
+            "args": {
+              "from_scores": true
+            },
+            "needs_approval": true
+          }
+        ],
+        "cursor": 0,
+        "attempts": 0,
+        "event": "PLAN_READY",
+        "trace": [
+          "PLAN:PLAN_READY"
+        ]
+      }
+    },
+    {
+      "execute": {
+        "step": 1,
+        "attempts": 1,
+        "results": [
+          {
+            "tool": "parseResume",
+            "error": "Resume file not found: data/resume_valid.txt"
+          }
+        ],
+        "event": "STEP_FAILED",
+        "trace": [
+          "EXECUTE:STEP_FAILED"
+        ]
+      }
+    },
+    {
+      "failed": {
+        "status": "FAILED",
+        "answer": "התהליך נעצר: אחד הכלים נכשל לאחר מיצוי ניסיונות או כשל קבוע.",
+        "trace": [
+          "FAILED"
+        ]
+      }
+    }
+  ],
+  "phase_3_after_approval": [],
+  "final_status": "FAILED",
+  "steps_used": 1,
+  "trace": [
+    "CLASSIFY:SLOTS_MISSING",
+    "ASK_USER:USER_REPLIED",
+    "CLASSIFY:SLOTS_OK",
+    "PLAN:PLAN_READY",
+    "EXECUTE:STEP_FAILED",
+    "FAILED"
+  ],
+  "answer": "התהליך נעצר: אחד הכלים נכשל לאחר מיצוי ניסיונות או כשל קבוע."
+}
