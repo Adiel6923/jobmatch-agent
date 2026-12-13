@@ -142,7 +142,7 @@ def _unwrap_tool_result(res: Any) -> Dict[str, Any]:
     """Converts ToolResult from src/tools.py into plain dict or raises ToolError."""
     if isinstance(res, dict):
         if res.get("ok") is False:
-            err_type = str(res.get("error_type", "PERMANENT")).upper()
+            err_type = str(res.get("error_category") or res.get("error_type") or "PERMANENT").upper()
             raise ToolError(
                 code=str(res.get("error_code") or res.get("error") or "tool_error"),
                 retryable=(err_type == "TRANSIENT"),
@@ -152,9 +152,8 @@ def _unwrap_tool_result(res: Any) -> Dict[str, Any]:
 
     ok = getattr(res, "ok", True)
     if not ok:
-        err_type = str(getattr(res, "error_type", "PERMANENT")).upper()
-        if hasattr(getattr(res, "error_type", None), "value"):
-            err_type = str(res.error_type.value).upper()
+        raw_err = getattr(res, "error_category", None) or getattr(res, "error_type", "PERMANENT")
+        err_type = str(getattr(raw_err, "value", raw_err)).upper()
         msg = str(getattr(res, "error_message", None) or getattr(res, "error", "tool_error"))
         raise ToolError(code=msg, retryable=(err_type == "TRANSIENT"), message=msg)
 
@@ -238,21 +237,23 @@ KNOWN_LOCATIONS = {
 
 def _extract_slots(texts: List[str], existing: Dict[str, Any]) -> Dict[str, Any]:
     slots = dict(existing)
-    joined = " ".join(texts).lower()
+    raw_joined = " ".join(texts)
+
+    m_path = re.search(r"(data/[\w\-./]+\.(?:txt|md))", raw_joined)
+    if m_path:
+        slots["resume_path"] = m_path.group(1)
+
+    text_without_paths = re.sub(r"data/[\w\-./]+\.(?:txt|md)", " ", raw_joined).lower()
 
     for kw, role in KNOWN_ROLES.items():
-        if kw in joined:
+        if kw in text_without_paths:
             slots["role"] = role
             break
 
     for kw, loc in KNOWN_LOCATIONS.items():
-        if kw in joined:
+        if kw in text_without_paths:
             slots["location"] = loc
             break
-
-    m_path = re.search(r"(data/[\w\-./]+\.(?:txt|md))", " ".join(texts))
-    if m_path:
-        slots["resume_path"] = m_path.group(1)
 
     return slots
 
