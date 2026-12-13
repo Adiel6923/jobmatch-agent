@@ -30,7 +30,7 @@ def generate_all_traces() -> None:
     # 1. Success path (existing data -> pause for approval -> resume True -> DONE)
     g1 = build_graph(tools=build_tools(), checkpointer=InMemorySaver())
     c1 = config("trace-success")
-    part1 = collect_stream_updates(g1, new_input("חפש לי משרת Backend ב-Tel Aviv לפי data/resume_valid.txt"), c1)
+    part1 = collect_stream_updates(g1, new_input("חפש לי משרת Backend ב-Tel Aviv לפי data/synthetic_resumes/resume_backend_tlv.txt"), c1)
     part2 = collect_stream_updates(g1, Command(resume=True), c1)
     final1 = g1.get_state(c1).values
     _write_json("m2_trace_success.json", {
@@ -47,7 +47,7 @@ def generate_all_traces() -> None:
     # 2. Missing info path (interrupt in ask_user -> resume with missing slots -> approval -> DONE)
     g2 = build_graph(tools=build_tools(), checkpointer=InMemorySaver())
     c2 = config("trace-missing-info")
-    p2_a = collect_stream_updates(g2, new_input("חפש לי משרה לפי data/resume_valid.txt"), c2)
+    p2_a = collect_stream_updates(g2, new_input("חפש לי משרה לפי data/synthetic_resumes/resume_backend_tlv.txt"), c2)
     p2_b = collect_stream_updates(g2, Command(resume="Backend ב-Tel Aviv"), c2)
     p2_c = collect_stream_updates(g2, Command(resume=True), c2)
     final2 = g2.get_state(c2).values
@@ -68,7 +68,7 @@ def generate_all_traces() -> None:
     tools3["searchJobs"] = flaky(fail_times=2, tool=tools3["searchJobs"], code="transient_timeout")
     g3 = build_graph(tools=tools3, checkpointer=InMemorySaver())
     c3 = config("trace-transient-failure")
-    p3_a = collect_stream_updates(g3, new_input("Backend ב-Tel Aviv לפי data/resume_valid.txt", max_steps=10), c3)
+    p3_a = collect_stream_updates(g3, new_input("Backend ב-Tel Aviv לפי data/synthetic_resumes/resume_backend_tlv.txt", max_steps=10), c3)
     p3_b = collect_stream_updates(g3, Command(resume=True), c3)
     final3 = g3.get_state(c3).values
     _write_json("m2_trace_transient_failure.json", {
@@ -87,7 +87,7 @@ def generate_all_traces() -> None:
     tools4["searchJobs"] = flaky(fail_times=99, tool=tools4["searchJobs"], code="transient_timeout")
     g4 = build_graph(tools=tools4, checkpointer=InMemorySaver())
     c4 = config("trace-budget-exhausted")
-    p4 = collect_stream_updates(g4, new_input("Backend ב-Tel Aviv לפי data/resume_valid.txt", max_steps=2), c4)
+    p4 = collect_stream_updates(g4, new_input("Backend ב-Tel Aviv לפי data/synthetic_resumes/resume_backend_tlv.txt", max_steps=2), c4)
     final4 = g4.get_state(c4).values
     _write_json("m2_trace_budget_exhausted.json", {
         "path": "4_budget_exhausted",
@@ -103,8 +103,8 @@ def generate_all_traces() -> None:
     # 5. Checkpointer demo: 2 isolated threads + checkpoint history
     g5 = build_graph(tools=build_tools(), checkpointer=InMemorySaver())
     ca, cb = config("demo-thread-A"), config("demo-thread-B")
-    g5.invoke(new_input("חפש לי משרה לפי data/resume_valid.txt"), ca)
-    g5.invoke(new_input("Backend ב-Tel Aviv לפי data/resume_valid.txt"), cb)
+    g5.invoke(new_input("חפש לי משרה לפי data/synthetic_resumes/resume_backend_tlv.txt"), ca)
+    g5.invoke(new_input("Backend ב-Tel Aviv לפי data/synthetic_resumes/resume_backend_tlv.txt"), cb)
     out_b = g5.invoke(Command(resume=False), cb)
     g5.invoke(Command(resume="Backend ב-Tel Aviv"), ca)
     out_a = g5.invoke(Command(resume=True), ca)
