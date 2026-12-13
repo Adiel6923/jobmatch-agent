@@ -1,11 +1,11 @@
 {
   "demo": "checkpointer_thread_isolation",
-  "thread_A_checkpoints": 8,
-  "thread_B_checkpoints": 6,
+  "thread_A_checkpoints": 10,
+  "thread_B_checkpoints": 8,
   "thread_A_final": {
     "status": "FAILED",
     "user_texts": [
-      "חפש לי משרה לפי data/resume_valid.txt",
+      "חפש לי משרה לפי data/synthetic_resumes/resume_backend_tlv.txt",
       "Backend ב-Tel Aviv"
     ],
     "answer": "התהליך נעצר: אחד הכלים נכשל לאחר מיצוי ניסיונות או כשל קבוע."
@@ -13,7 +13,7 @@
   "thread_B_final": {
     "status": "FAILED",
     "user_texts": [
-      "Backend ב-Tel Aviv לפי data/resume_valid.txt"
+      "Backend ב-Tel Aviv לפי data/synthetic_resumes/resume_backend_tlv.txt"
     ],
     "answer": "התהליך נעצר: אחד הכלים נכשל לאחר מיצוי ניסיונות או כשל קבוע."
   },

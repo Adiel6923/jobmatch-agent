@@ -8,7 +8,7 @@
         "slots": {
           "role": "Backend Developer",
           "location": "Tel Aviv",
-          "resume_path": "data/resume_valid.txt"
+          "resume_path": "data/synthetic_resumes/resume_backend_tlv.txt"
         },
         "question": "",
         "event": "SLOTS_OK",
@@ -23,7 +23,7 @@
           {
             "tool": "parseResume",
             "args": {
-              "file_path": "data/resume_valid.txt"
+              "file_path": "data/synthetic_resumes/resume_backend_tlv.txt"
             },
             "needs_approval": false
           },
@@ -62,11 +62,66 @@
     {
       "execute": {
         "step": 1,
-        "attempts": 1,
+        "attempts": 0,
+        "approved": false,
+        "cursor": 1,
         "results": [
           {
             "tool": "parseResume",
-            "error": "Resume file not found: data/resume_valid.txt"
+            "candidate_id": "CAND-002",
+            "skills": [
+              "Python",
+              "SQL",
+              "FastAPI",
+              "Git"
+            ],
+            "years_exp": 3,
+            "education": "B.Sc. Computer Science",
+            "roles_mentioned": [
+              "Backend Python Developer"
+            ],
+            "injection_detected": false
+          }
+        ],
+        "done_calls": [
+          "parseResume:{\"file_path\": \"data/synthetic_resumes/resume_backend_tlv.txt\"}"
+        ],
+        "event": "STEP_OK",
+        "trace": [
+          "EXECUTE:STEP_OK"
+        ]
+      }
+    },
+    {
+      "execute": {
+        "step": 2,
+        "attempts": 0,
+        "approved": false,
+        "cursor": 2,
+        "results": [
+          {
+            "tool": "searchJobs",
+            "jobs": [],
+            "total_found": 0
+          }
+        ],
+        "done_calls": [
+          "searchJobs:{\"location\": \"Tel Aviv\", \"max_results\": 3, \"role\": \"Backend Developer\"}"
+        ],
+        "event": "STEP_OK",
+        "trace": [
+          "EXECUTE:STEP_OK"
+        ]
+      }
+    },
+    {
+      "execute": {
+        "step": 3,
+        "attempts": 1,
+        "results": [
+          {
+            "tool": "calculateMatchScore",
+            "error": "no_jobs_found"
           }
         ],
         "event": "STEP_FAILED",
@@ -87,10 +142,12 @@
   ],
   "phase_2_after_resume_true": [],
   "final_status": "FAILED",
-  "steps_used": 1,
+  "steps_used": 3,
   "trace": [
     "CLASSIFY:SLOTS_OK",
     "PLAN:PLAN_READY",
+    "EXECUTE:STEP_OK",
+    "EXECUTE:STEP_OK",
     "EXECUTE:STEP_FAILED",
     "FAILED"
   ],
