@@ -1,75 +1,108 @@
-# JobMatch Agent – אבן דרך 1 (קורס סוכני AI)
+<div dir="rtl">
+
+# JobMatch Agent – אבן דרך 1 ואבן דרך 2 (קורס סוכני AI)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Adiel6923/jobmatch-agent/blob/main/JobMatch_Agent_Milestone1.ipynb)
 
-
 **המכללה האקדמית עמק יזרעאל | החוג למערכות מידע | תשפ"ז – סמסטר א' | מרצה: מר סאלח אבו שאהין**  
-**מגישים:** עדיאל חמו, דרור יוגב 
+**מגישים:** עדיאל חמו, דרור יוגב
 
 ---
 
 ## סקירה
-הסוכן **JobMatch Agent** הוא סוכן AI יחיד הפועל בלולאת ReAct מבוקרת (עד 6 הפעלות כלים בכל הרצה) לאיתור משרות טכנולוגיות מתאימות, חישוב ציון התאמה דטרמיניסטי והגשת מועמדות מבוקרת.
-המודל (Gemini, או מודל מדומה כשאין מפתח) **מציע** את הפעולה הבאה; הקוד **מחליט** אם מותר לבצע אותה: אימות סכמה, הרשאות, שער אישור משתמש, מגבלת זמן, ניסיונות חוזרים ותקציב צעדים נאכפים כולם מחוץ למודל.
+הסוכן **JobMatch Agent** הוא סוכן AI יחיד לאיתור משרות טכנולוגיות מתאימות, חישוב ציון התאמה דטרמיניסטי והגשת מועמדות מבוקרת.
+- **באבן דרך 1** נבנתה תשתית הכלים (חוזי Pydantic, הרשאות, `timeout`, `retry`), ניהול המצב וההקשר ולולאת סוכן ידנית.
+- **באבן דרך 2** עבר התזמור ל-**LangGraph** (`StateGraph` + `InMemorySaver` checkpointer):
+  - **גרף מכונת מצבים (`src/graph.py`)** עם צומתי `interrupt` מובנים (`ask_user`, `await_approval`) וצומתי עצירה מפורשים (`failed`, `stopped_budget`, `stopped_loop`).
+  - **גרף לולאת מודל–כלים (`src/model_loop_graph.py`)** המממש לולאת `llm_call` ↔ `tool_node` עם תקציב צעדים, החזרת שגיאות כלים כנתונים אל המודל, הרצה ב-`mock` כברירת מחדל והרצה עם `gemini-3.8-flash` (עם מעבר מבוקר ל-`mock_fallback` בעת חריגת מכסה).
+
 כל הנתונים במאגר הם **נתונים סינתטיים בלבד** (50 משרות ו-5 קורות חיים לדוגמה), ללא מידע אישי אמיתי (PII) וללא מפתחות API בקוד.
 
 ---
 
 ## מבנה המאגר
+
+</div>
+
+<div dir="ltr">
+
 ```text
 jobmatch-agent/
-├── README.md                          # הוראות התקנה, הרצה וקישור ל-Colab
-├── requirements.txt                   # תלויות עם גרסאות מדויקות
-├── pytest.ini                         # הגדרות pytest (הרצה מתיקיית השורש)
-├── JobMatch_Agent_Milestone1.ipynb    # מחברת Colab: התקנה, בדיקות, הדגמה, עקבות והשוואה
+├── README.md                              # הוראות התקנה, הרצה וקישור ל-Colab
+├── requirements.txt                       # תלויות עם גרסאות מדויקות (כולל langgraph==1.2.25)
+├── pytest.ini                             # הגדרות pytest (הרצה מתיקיית השורש)
+├── JobMatch_Agent_Milestone1.ipynb        # מחברת Colab מעודכנת לאבן דרך 2 (4 תאים)
 ├── data/
-│   ├── jobs_db.json                   # מאגר 50 משרות סינתטיות
-│   └── synthetic_resumes/             # קובצי קורות חיים סינתטיים לבדיקה
+│   ├── jobs_db.json                       # מאגר 50 משרות סינתטיות
+│   └── synthetic_resumes/                 # קובצי קורות חיים סינתטיים (כולל resume_backend_tlv.txt)
 ├── src/
-│   ├── schemas.py                     # חוזי Pydantic לכלים, פלט מובנה ושגיאות
-│   ├── tools.py                       # 4 הכלים + אימות, הרשאות, timeout ו-retry
-│   ├── state.py                       # סכמת מצב, הפרדת שיחות, זיכרון ובניית הקשר
-│   ├── llm_client.py                  # מודל מדומה (ברירת מחדל) + Gemini שמחליט על הפעולה הבאה
-│   ├── agent.py                       # לולאת הסוכן, שומרי קוד ותנאי עצירה, תיעוד עקבות
-│   ├── generate_traces.py             # שחזור קובצי העקבות ב-docs/traces בפקודה אחת
-│   └── context_comparison.py          # השוואת הקשר מלא מול הקשר מצומצם
+│   ├── schemas.py                         # חוזי Pydantic לכלים, פלט מובנה ושגיאות
+│   ├── tools.py                           # 4 הכלים + אימות, הרשאות, timeout ו-retry
+│   ├── state.py                           # סכמת מצב, הפרדת שיחות, זיכרון ובניית הקשר
+│   ├── llm_client.py                      # מודל מדומה (ברירת מחדל) + Gemini (gemini-3.8-flash)
+│   ├── agent.py                           # לולאת הסוכן מאבן דרך 1
+│   ├── graph.py                           # גרף מכונת המצבים ב-LangGraph (StateGraph + InMemorySaver)
+│   ├── model_loop_graph.py                # גרף לולאת מודל-כלים ב-LangGraph (llm_call <-> tool_node)
+│   ├── generate_traces.py                 # הפקת קובצי העקבות של אבן דרך 1
+│   ├── generate_m2_traces.py              # הפקת 5 קובצי העקבות של אבן דרך 2 בפקודה אחת
+│   └── context_comparison.py              # השוואת הקשר מלא מול הקשר מצומצם (אבן דרך 1)
 ├── tests/
-│   ├── test_tools.py                  # 18 בדיקות לכלים (תקין, שגוי, כשל זמני, timeout והרשאות)
-│   ├── test_state.py                  # 4 בדיקות מצב, הפרדת שיחות, זיכרון והשוואת הקשר
-│   └── test_agent.py                  # 9 בדיקות ללולאת הסוכן, כולל מסלול Gemini עם לקוח מדומה
+│   ├── test_tools.py                      # בדיקות לכלים (תקין, שגוי, כשל זמני, timeout והרשאות)
+│   ├── test_state.py                      # בדיקות מצב, הפרדת שיחות, זיכרון והשוואת הקשר
+│   ├── test_agent.py                      # בדיקות ללולאת הסוכן (אבן דרך 1)
+│   ├── test_graph.py                      # בדיקות גרף LangGraph, interrupt, checkpointer ותקציב
+│   └── test_model_loop.py                 # 3 בדיקות ללולאת המודל-כלים ב-LangGraph
 └── docs/
-    ├── milestone1.md                  # מסמך תיעוד (עד 2 עמודים)
-    ├── ai_usage.md                    # נספח שימוש ב-AI
+    ├── milestone1.md                      # מסמך תיעוד אבן דרך 1
+    ├── milestone2.md                      # מסמך תיעוד אבן דרך 2 (תרשימי Mermaid, השוואה לשיעור 4 ודוח התקדמות)
+    ├── ai_usage.md                        # נספח שימוש ב-AI (אבן דרך 1 ואבן דרך 2)
     └── traces/
-        ├── trace_success.json         # הרצה תקינה: המלצה -> אישור משתמש -> הגשה (2 תורות)
-        ├── trace_transient_failure.json   # כשל זמני שלא חלף: ניסיון + retry -> עצירה מבוקרת
-        └── trace_transient_recovered.json # כשל זמני שחלף: ה-retry הצליח והריצה המשיכה
+        ├── trace_success.json                 # עקבות אבן דרך 1
+        ├── trace_transient_failure.json
+        ├── trace_transient_recovered.json
+        ├── m2_trace_success.json              # אבן דרך 2: מסלול תקין מקצה לקצה
+        ├── m2_trace_missing_info.json         # אבן דרך 2: מידע חסר ועצירה ב-ask_user
+        ├── m2_trace_transient_failure.json    # אבן דרך 2: כשל זמני וניסיון חוזר
+        ├── m2_trace_budget_exhausted.json     # אבן דרך 2: עצירה מבוקרת במיצוי תקציב
+        └── m2_trace_checkpointer_threads.json # אבן דרך 2: בידוד threads ב-InMemorySaver
 ```
+
+</div>
+
+<div dir="rtl">
 
 ---
 
 ## התקנה והרצה
 
 ### 1. הרצה ב-Google Colab (סביבת הבדיקה הרשמית)
-לחצו על כפתור **Open in Colab** בראש המסמך והריצו את כל התאים (`Runtime -> Run all`).
-- **ברירת מחדל (ללא מפתח API):** המחברת רצה מקצה לקצה עם `MockLLMClient` (מסומן במפורש כמדומה), בעלות אפס.
-- **הרצה עם מודל אמיתי (אופציונלי):** הגדירו מפתח בשם `GEMINI_API_KEY` ב-**Colab Secrets** (אייקון המפתח בסרגל השמאלי) ואפשרו למחברת גישה אליו. הדגמת הסוכן וההשוואה ירוצו עם Gemini, ובעקבות מסומן לכל צעד מי החליט עליו (`decided_by`). אפשר לבחור מודל אחר עם משתנה הסביבה `GEMINI_MODEL` (ברירת מחדל: `gemini-3.8-flash`). כדי לעמוד במכסה של המסלול החינמי (כ-5 בקשות בדקה), הקוד ממתין לפחות 13 שניות בין קריאות ל-Gemini, שגיאות זמניות של Gemini (429 – חריגה מהמכסה, 503/500 – עומס בשרתים של Google) מקבלות עד 2 ניסיונות חוזרים עם המתנה; שגיאה קבועה (למשל 404 – מודל לא קיים) לא מנוסה שוב. אפשר לשנות את זמן ההמתנה עם `GEMINI_MIN_INTERVAL_SEC` (למשל 0 במסלול בתשלום).
-- הבדיקות תמיד רצות עם מודל מדומה, בלי מפתח ובלי שירות חיצוני.
+לחצו על כפתור **Open in Colab** בראש המסמך והריצו את כל התאים (`Runtime -> Restart session and run all`).
+- **ברירת מחדל (ללא מפתח API):** המחברת רצה מקצה לקצה בעלות אפס — מתקינה תלויות, מריצה את כל **45 בדיקות ה-`pytest`**, מפיקה את 5 עקבות אבן דרך 2 ומציגה את תרשים ה-Mermaid, ומריצה את לולאת המודל–כלים ב-LangGraph במצב `mock`.
+- **הרצה עם מודל אמיתי (אופציונלי):** הגדירו מפתח בשם `GEMINI_API_KEY` ב-**Colab Secrets** (אייקון המפתח בסרגל השמאלי) ואפשרו למחברת גישה אליו. תא 4 יריץ את לולאת `llm_call` ↔ `tool_node` מול `gemini-3.8-flash` (ניתן לשנות עם `GEMINI_MODEL`). בעת חריגת מכסה (`429 RESOURCE_EXHAUSTED`) או שגיאת רשת זמנית, הגרף עובר בצורה מבוקרת ל-`mock_fallback` בלי להפיל את ההרצה.
+- כל 45 הבדיקות רצות תמיד במצב דטרמיניסטי ללא מפתח API וללא תלות בשירות חיצוני.
 
 ### 2. התקנה והרצה משורת הפקודה
+
+</div>
+
+<div dir="ltr">
+
 ```bash
-git clone https://github.com/Adiel6923/jobmatch-agent.git
+git clone [https://github.com/Adiel6923/jobmatch-agent.git](https://github.com/Adiel6923/jobmatch-agent.git)
 cd jobmatch-agent
 pip install -r requirements.txt
 
-# הרצת כל הבדיקות בפקודה אחת (ללא מפתח API וללא שירות חיצוני)
+# הרצת כל 45 הבדיקות בפקודה אחת (ללא מפתח API וללא שירות חיצוני)
 pytest -v
 
-# שחזור קובצי העקבות ב-docs/traces (מודל מדומה; הוסיפו --real כדי להריץ עם Gemini)
-python -m src.generate_traces
-
-# השוואת הקשר מלא מול מצומצם (מודל מדומה; הוסיפו --real כדי להריץ עם Gemini)
-python -m src.context_comparison
+# שחזור 5 קובצי העקבות של אבן דרך 2 ב-docs/traces
+python -m src.generate_m2_traces
 ```
 
-להרצה עם Gemini משורת הפקודה: `export GEMINI_API_KEY=...` לפני הפקודות. אין לשמור את המפתח בקובץ במאגר.
+</div>
+
+<div dir="rtl">
+
+להרצה עם Gemini משורת הפקודה: הגדירו `export GEMINI_API_KEY=...` לפני ההרצה. אין לשמור מפתח API בקובצי המאגר.
+
+</div>
