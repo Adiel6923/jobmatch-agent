@@ -101,8 +101,57 @@
         "results": [
           {
             "tool": "searchJobs",
-            "jobs": [],
-            "total_found": 0
+            "jobs": [
+              {
+                "job_id": "JOB-101",
+                "title": "Backend Python Developer",
+                "company": "SyntheticTech #101",
+                "company_size": 250,
+                "location": "תל אביב",
+                "req_skills": [
+                  "Python",
+                  "SQL",
+                  "FastAPI",
+                  "Docker",
+                  "Git"
+                ],
+                "min_exp": 2,
+                "work_mode": "Hybrid"
+              },
+              {
+                "job_id": "JOB-111",
+                "title": "Backend Python Developer",
+                "company": "SyntheticTech #111",
+                "company_size": 15,
+                "location": "תל אביב",
+                "req_skills": [
+                  "Python",
+                  "SQL",
+                  "FastAPI",
+                  "Docker",
+                  "Git"
+                ],
+                "min_exp": 2,
+                "work_mode": "Hybrid"
+              },
+              {
+                "job_id": "JOB-121",
+                "title": "Backend Python Developer",
+                "company": "SyntheticTech #121",
+                "company_size": 15,
+                "location": "תל אביב",
+                "req_skills": [
+                  "Python",
+                  "SQL",
+                  "FastAPI",
+                  "Docker",
+                  "Git"
+                ],
+                "min_exp": 2,
+                "work_mode": "Hybrid"
+              }
+            ],
+            "total_found": 5
           }
         ],
         "done_calls": [
@@ -117,39 +166,111 @@
     {
       "execute": {
         "step": 3,
-        "attempts": 1,
+        "attempts": 0,
+        "approved": false,
+        "cursor": 3,
         "results": [
           {
             "tool": "calculateMatchScore",
-            "error": "no_jobs_found"
+            "job_id": "JOB-101",
+            "job_title": "Backend Python Developer",
+            "score": 86,
+            "matched_skills": [
+              "Python",
+              "SQL",
+              "FastAPI",
+              "Git"
+            ],
+            "missing_skills": [
+              "Docker"
+            ],
+            "exp_met": true
           }
         ],
-        "event": "STEP_FAILED",
+        "done_calls": [
+          "calculateMatchScore:{\"from_search\": true}"
+        ],
+        "event": "STEP_OK",
         "trace": [
-          "EXECUTE:STEP_FAILED"
+          "EXECUTE:STEP_OK"
         ]
       }
     },
     {
-      "failed": {
-        "status": "FAILED",
-        "answer": "התהליך נעצר: אחד הכלים נכשל לאחר מיצוי ניסיונות או כשל קבוע.",
+      "execute": {
+        "event": "NEEDS_APPROVAL",
+        "question": "האם לאשר הגשת מועמדות למשרה JOB-101 (ציון 86%) באמצעות submitApplication?",
         "trace": [
-          "FAILED"
+          "EXECUTE:NEEDS_APPROVAL"
+        ]
+      }
+    },
+    {
+      "__interrupt__": [
+        {
+          "question": "האם לאשר הגשת מועמדות למשרה JOB-101 (ציון 86%) באמצעות submitApplication?"
+        }
+      ]
+    }
+  ],
+  "phase_2_after_resume_true": [
+    {
+      "await_approval": {
+        "approved": true,
+        "question": "",
+        "event": "APPROVED",
+        "trace": [
+          "AWAIT_APPROVAL:APPROVED"
+        ]
+      }
+    },
+    {
+      "execute": {
+        "step": 4,
+        "attempts": 0,
+        "approved": false,
+        "cursor": 4,
+        "results": [
+          {
+            "tool": "submitApplication",
+            "status": "SUBMITTED",
+            "application_id": "APP-030821",
+            "job_id": "JOB-101",
+            "score": 86
+          }
+        ],
+        "done_calls": [
+          "submitApplication:{\"from_scores\": true}"
+        ],
+        "event": "PLAN_DONE",
+        "trace": [
+          "EXECUTE:PLAN_DONE"
+        ]
+      }
+    },
+    {
+      "respond": {
+        "answer": "המועמדות הוגשה בהצלחה למשרה JOB-101 (מזהה הגשה: APP-030821).",
+        "status": "DONE",
+        "event": "ANSWER_SENT",
+        "trace": [
+          "RESPOND:ANSWER_SENT"
         ]
       }
     }
   ],
-  "phase_2_after_resume_true": [],
-  "final_status": "FAILED",
-  "steps_used": 3,
+  "final_status": "DONE",
+  "steps_used": 4,
   "trace": [
     "CLASSIFY:SLOTS_OK",
     "PLAN:PLAN_READY",
     "EXECUTE:STEP_OK",
     "EXECUTE:STEP_OK",
-    "EXECUTE:STEP_FAILED",
-    "FAILED"
+    "EXECUTE:STEP_OK",
+    "EXECUTE:NEEDS_APPROVAL",
+    "AWAIT_APPROVAL:APPROVED",
+    "EXECUTE:PLAN_DONE",
+    "RESPOND:ANSWER_SENT"
   ],
-  "answer": "התהליך נעצר: אחד הכלים נכשל לאחר מיצוי ניסיונות או כשל קבוע."
+  "answer": "המועמדות הוגשה בהצלחה למשרה JOB-101 (מזהה הגשה: APP-030821)."
 }
