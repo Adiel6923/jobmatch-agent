@@ -89,7 +89,7 @@ jobmatch-agent/
 <div dir="ltr">
 
 ```bash
-git clone [https://github.com/Adiel6923/jobmatch-agent.git](https://github.com/Adiel6923/jobmatch-agent.git)
+git clone https://github.com/Adiel6923/jobmatch-agent.git
 cd jobmatch-agent
 pip install -r requirements.txt
 
