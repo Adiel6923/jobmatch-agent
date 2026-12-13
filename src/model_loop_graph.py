@@ -1,12 +1,9 @@
 """Milestone 2: LangGraph model-tools loop (llm_call <-> tool_node) for JobMatch Agent.
 
-Implements the classic Lesson 5 agent loop over all 4 approved JobMatch tools:
-    START -> llm_call --(tool_calls)--> tool_node --> llm_call ...
-                      --(budget out)--> stopped_budget --> END
-                      --(no calls)----> END
-
-Runs offline with a deterministic scripted/mock model by default (no API key),
-and switches llm_call to real Gemini (google-genai) when GEMINI_API_KEY is supplied.
+Implements the Lesson 5 agent loop over all 4 approved JobMatch tools with:
+- Code-enforced human approval via interrupt() before write tools (submitApplication).
+- Step budget enforced even when the model emits multiple tool calls in a single turn.
+- Offline deterministic mock by default, and real Gemini (DEFAULT_GEMINI_MODEL) when GEMINI_API_KEY is set.
 """
 
 from __future__ import annotations
@@ -14,26 +11,30 @@ from __future__ import annotations
 import json
 import operator
 import os
-from src.llm_client import DEFAULT_GEMINI_MODEL
 from typing import Annotated, Any, Callable, Dict, List, Optional
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import interrupt
 from typing_extensions import TypedDict
 
+from src.llm_client import DEFAULT_GEMINI_MODEL
 from src.state_machine import ToolError, build_tools
+
+WRITE_TOOLS = {"submitApplication"}
 
 
 class AgentLoopState(TypedDict):
-    messages: Annotated[List[Dict[str, Any]], operator.add]   # reducer appends conversation & tool turns
+    messages: Annotated[List[Dict[str, Any]], operator.add]
     pending_tool_calls: List[Dict[str, Any]]
     results: Annotated[List[Dict[str, Any]], operator.add]
     trace: Annotated[List[str], operator.add]
     step: int
     max_steps: int
-    status: str                                               # "", DONE, STOPPED_BUDGET
+    approved: bool
+    status: str         # "", DONE, STOPPED_BUDGET
     answer: str
-    model_mode: str                                           # "mock" or "gemini"
+    model_mode: str     # "mock", "gemini", "mock_fallback"
 
 
 def new_loop_input(user_message: str, max_steps: int = 6) -> AgentLoopState:
@@ -44,6 +45,7 @@ def new_loop_input(user_message: str, max_steps: int = 6) -> AgentLoopState:
         "trace": [],
         "step": 0,
         "max_steps": max_steps,
+        "approved": False,
         "status": "",
         "answer": "",
         "model_mode": "mock",
@@ -55,7 +57,6 @@ def _scripted_model(state: AgentLoopState) -> Dict[str, Any]:
     called = [r["tool"] for r in state["results"]]
     last_msg = state["messages"][-1]
 
-    # If the previous tool returned an error, the model sees it as DATA and replies gracefully
     if last_msg.get("role") == "tool" and "error" in last_msg.get("content", {}):
         err = last_msg["content"]["error"]
         return {
@@ -66,7 +67,11 @@ def _scripted_model(state: AgentLoopState) -> Dict[str, Any]:
     if "parseResume" not in called:
         return {
             "tool_calls": [
-                {"id": "call_1", "name": "parseResume", "args": {"file_path": "data/synthetic_resumes/resume_backend_tlv.txt"}}
+                {
+                    "id": "call_1",
+                    "name": "parseResume",
+                    "args": {"file_path": "data/synthetic_resumes/resume_backend_tlv.txt"},
+                }
             ],
             "content": "",
         }
@@ -74,7 +79,11 @@ def _scripted_model(state: AgentLoopState) -> Dict[str, Any]:
     if "searchJobs" not in called:
         return {
             "tool_calls": [
-                {"id": "call_2", "name": "searchJobs", "args": {"role": "Backend Developer", "location": "Tel Aviv", "max_results": 3}}
+                {
+                    "id": "call_2",
+                    "name": "searchJobs",
+                    "args": {"role": "Backend Developer", "location": "Tel Aviv", "max_results": 3},
+                }
             ],
             "content": "",
         }
@@ -145,11 +154,13 @@ def build_model_loop_graph(
     api_key: Optional[str] = None,
     model_name: Optional[str] = None,
     checkpointer=None,
+    model_fn: Optional[Callable[[AgentLoopState], Dict[str, Any]]] = None,
 ):
-    """Builds the LangGraph model-tools loop (mock by default, Gemini when api_key is provided)."""
+    """Builds the LangGraph model-tools loop with approval gating and strict step budgeting."""
     active_tools = tools or build_tools()
     resolved_key = api_key if api_key is not None else os.getenv("GEMINI_API_KEY", "").strip()
     resolved_model = model_name or os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+
     def llm_call(state: AgentLoopState) -> Dict[str, Any]:
         if state["step"] >= state["max_steps"]:
             return {
@@ -159,7 +170,9 @@ def build_model_loop_graph(
             }
 
         mode = "mock"
-        if resolved_key:
+        if model_fn is not None:
+            decision = model_fn(state)
+        elif resolved_key:
             try:
                 decision = _gemini_model(state, resolved_key, resolved_model)
                 mode = "gemini"
@@ -190,19 +203,53 @@ def build_model_loop_graph(
             "trace": [f"LLM_CALL:FINAL_ANSWER[{mode}]"],
         }
 
+    def await_approval(state: AgentLoopState) -> Dict[str, Any]:
+        write_calls = [c for c in state["pending_tool_calls"] if c.get("name") in WRITE_TOOLS]
+        write_names = ", ".join(c["name"] for c in write_calls)
+        decision = bool(
+            interrupt(
+                {
+                    "question": f"האם לאשר הפעלת כלי כתיבה ({write_names})?",
+                    "tool_calls": write_calls,
+                }
+            )
+        )
+        if decision:
+            return {"approved": True, "trace": ["AWAIT_APPROVAL:APPROVED"]}
+        return {
+            "pending_tool_calls": [],
+            "approved": False,
+            "status": "DONE",
+            "answer": f"הפעולה נחסמה בקוד: המשתמש לא אישר הפעלת כלי כתיבה ({write_names}).",
+            "trace": ["AWAIT_APPROVAL:REJECTED"],
+        }
+
     def tool_node(state: AgentLoopState) -> Dict[str, Any]:
         new_messages: List[Dict[str, Any]] = []
         new_results: List[Dict[str, Any]] = []
         trace_entries: List[str] = []
         step = state["step"]
+        max_steps = state["max_steps"]
+        approved = bool(state.get("approved", False))
+        budget_hit = False
 
         for call in state["pending_tool_calls"]:
+            if step >= max_steps:
+                budget_hit = True
+                trace_entries.append("TOOL_NODE:BUDGET_EXHAUSTED")
+                break
+
             name = call["name"]
-            args = call.get("args", {})
+            args = dict(call.get("args", {}))
             step += 1
+
             try:
                 if name not in active_tools:
                     raise ToolError(code=f"unknown_tool:{name}", retryable=False)
+                if name in WRITE_TOOLS:
+                    if not approved:
+                        raise ToolError(code="approval_required", retryable=False)
+                    args["user_approved"] = True
                 data = active_tools[name](**args)
                 new_messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "name": name, "content": data})
                 new_results.append({"tool": name, "data": data})
@@ -217,7 +264,9 @@ def build_model_loop_graph(
             "messages": new_messages,
             "results": new_results,
             "pending_tool_calls": [],
+            "approved": False,
             "step": step,
+            "status": "STOPPED_BUDGET" if budget_hit else state["status"],
             "trace": trace_entries,
         }
 
@@ -228,25 +277,41 @@ def build_model_loop_graph(
             "trace": ["STOPPED_BUDGET"],
         }
 
-    def should_continue(state: AgentLoopState) -> str:
+    def after_llm_call(state: AgentLoopState) -> str:
         if state["status"] == "STOPPED_BUDGET":
             return "stopped_budget"
         if state["pending_tool_calls"]:
+            has_write = any(c.get("name") in WRITE_TOOLS for c in state["pending_tool_calls"])
+            if has_write and not state.get("approved", False):
+                return "await_approval"
             return "tool_node"
         return END
 
+    def after_approval(state: AgentLoopState) -> str:
+        return "tool_node" if state.get("approved", False) else END
+
+    def after_tool_node(state: AgentLoopState) -> str:
+        return "stopped_budget" if state["status"] == "STOPPED_BUDGET" else "llm_call"
+
     b = StateGraph(AgentLoopState)
     b.add_node("llm_call", llm_call)
+    b.add_node("await_approval", await_approval)
     b.add_node("tool_node", tool_node)
     b.add_node("stopped_budget", stopped_budget)
 
     b.add_edge(START, "llm_call")
     b.add_conditional_edges(
         "llm_call",
-        should_continue,
-        {"tool_node": "tool_node", "stopped_budget": "stopped_budget", END: END},
+        after_llm_call,
+        {
+            "await_approval": "await_approval",
+            "tool_node": "tool_node",
+            "stopped_budget": "stopped_budget",
+            END: END,
+        },
     )
-    b.add_edge("tool_node", "llm_call")
+    b.add_conditional_edges("await_approval", after_approval, {"tool_node": "tool_node", END: END})
+    b.add_conditional_edges("tool_node", after_tool_node, {"stopped_budget": "stopped_budget", "llm_call": "llm_call"})
     b.add_edge("stopped_budget", END)
 
     return b.compile(checkpointer=checkpointer or InMemorySaver())
