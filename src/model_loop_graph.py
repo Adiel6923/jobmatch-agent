@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import operator
 import os
+from src.llm_client import DEFAULT_GEMINI_MODEL
 from typing import Annotated, Any, Callable, Dict, List, Optional
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -148,8 +149,7 @@ def build_model_loop_graph(
     """Builds the LangGraph model-tools loop (mock by default, Gemini when api_key is provided)."""
     active_tools = tools or build_tools()
     resolved_key = api_key if api_key is not None else os.getenv("GEMINI_API_KEY", "").strip()
-    resolved_model = model_name or os.getenv("GEMINI_MODEL", "gemini-3.0-flash")
-
+    resolved_model = model_name or os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
     def llm_call(state: AgentLoopState) -> Dict[str, Any]:
         if state["step"] >= state["max_steps"]:
             return {
